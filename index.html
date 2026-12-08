@@ -342,7 +342,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div class="head"><div><h1>予定表</h1><p class="lead">ここに入れた予定から、開催日・回数・次回の告知が自動で入ります</p></div>
    <button class="btn sec" id="csvBtn">まとめて貼り付ける</button></div>
   <div class="card">
-   <div class="scroll"><table><thead><tr><th>開催日</th><th>イベント</th><th>回数</th><th>メモ</th><th></th></tr></thead><tbody id="schedBody"></tbody></table></div>
+   <div class="scroll"><table><thead><tr><th>開催日</th><th>時間</th><th>イベント</th><th>回数</th><th>会場</th><th>メモ</th><th></th></tr></thead><tbody id="schedBody"></tbody></table></div>
    <div class="addrow">
     <div class="f"><label for="sDate">開催日</label><input type="date" id="sDate"></div>
     <div class="f"><label for="sEv">イベント（正式表記）</label><input id="sEv" list="evList" placeholder="例：倉敷ともつく"><datalist id="evList"></datalist></div>
@@ -397,8 +397,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <dialog id="csvDlg" aria-labelledby="cdTitle">
  <div class="dlg">
   <h2 id="cdTitle" style="margin:0">予定をまとめて貼り付ける</h2>
-  <p class="hint" style="margin:0;line-height:1.7">1行に1件。「開催日,イベント,回数,メモ」の順。例：2026-12-12,岡山☆倉敷 合同ともつく,,クリスマスナイト</p>
-  <textarea id="csvText" rows="8" aria-label="予定の一覧"></textarea>
+  <p class="hint" style="margin:0;line-height:1.7">告知文をそのまま貼り付けてください。空行で区切った1かたまり＝1件として、日付・曜日・時間・回数・イベント名・サブタイトル（〜〜の中）・会場・注意書き（⚠️）を読み取ります。年は曜日から自動で決めます。下の「読み取り結果」を確かめてから追加してください</p>
+  <textarea id="csvText" rows="10" aria-label="予定の一覧" placeholder="12月12日(土)20:00〜22:00&#10;岡山☆倉敷 合同ともつく〜クリスマスナイト🧑‍🎄〜&#10;倉敷天満屋6階Nocca"></textarea>
+  <div id="cdPrev" class="scroll" style="max-height:34vh;overflow:auto"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sec" id="cdCancel">やめる</button><button class="btn pri" id="cdOk">追加する</button></div>
  </div>
 </dialog>
@@ -434,14 +435,93 @@ const WD='日月火水木金土';
 function fmtDate(iso){const d=new Date(iso+'T00:00:00');return `${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`}
 
 /* ===== 予定表 ===== */
+/* 告知文の読み取り：空行で区切った1かたまり＝1件 */
+const EMO=/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}️‍⃣]/gu;
+const DLINE=/^(?:(\d{4})[年\/.-])?(\d{1,2})[月\/.](\d{1,2})日?\s*[(（]\s*([日月火水木金土])\s*[)）]\s*(?:(\d{1,2}[:：]\d{2})\s*(?:[〜～~\-－ー―]\s*(\d{1,2}[:：]\d{2}))?)?\s*(?:[(（]([^)）]*)[)）])?\s*(.*)$/;
+function pickYear(m,d,wd,y0){if(y0)return +y0;const now=new Date(),Y=now.getFullYear();let best=null;
+ for(const y of [Y-1,Y,Y+1,Y+2]){const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1||WD[dt.getDay()]!==wd)continue;const diff=Math.abs(dt-now);if(!best||diff<best.diff)best={y,diff}}
+ return best?best.y:null}
+function parseTitle(t){t=t.replace(EMO,'').replace(/\s+/g,' ').trim();let no='',sub='';
+ const mn=t.match(/第\s*(\d+)\s*回/);if(mn){no=mn[1];t=t.replace(mn[0],' ')}
+ const ms=t.match(/[〜～~]([^〜～~]+)[〜～~]?/);if(ms){sub=ms[1].trim();t=t.replace(ms[0],' ')}
+ return {ev:t.replace(/\s+/g,' ').trim(),no,sub}}
+const EVW=/ともつく|せかつく|Smile|烏龍会|岡大|メシ|絆|第\s*\d+\s*回/;
+function parseSchedText(text){const out=[],bad=[];
+ const lines=text.replace(/\r\n?/g,'\n').split('\n').map(l=>l.trim());
+ const blocks=[];let cur=null;
+ lines.forEach(l=>{if(!l){cur=null;return}const isDate=DLINE.test(l.replace(EMO,''));if(isDate||!cur){cur=[];blocks.push(cur)}cur.push(l)});
+ blocks.forEach(b=>{const m=b[0].replace(EMO,'').match(DLINE);if(!m){bad.push(b[0]);return}
+  const [,y0,mo,da,wd,st,en,paren,rest]=m;const y=pickYear(+mo,+da,wd,y0);
+  if(!y){bad.push(b[0]+'（曜日が合う年がありません）');return}
+  const iso=`${y}-${String(mo).padStart(2,'0')}-${String(da).padStart(2,'0')}`;
+  const others=[...(rest.trim()?[rest.trim()]:[]),...b.slice(1)];
+  const notes=[],body=[];others.forEach(l=>{if(/^(⚠|※|注意|！|!)/.test(l))notes.push(l.replace(EMO,'').replace(/^[⚠※！!\s]+/,'').trim());else body.push(l)});
+  let ti=body.findIndex(l=>EVW.test(l));if(ti<0)ti=0;const title=body[ti]||'';const venue=body.filter((l,i)=>i!==ti).map(l=>l.replace(EMO,'').trim()).join(' ');
+  const T=parseTitle(title);if(!T.ev){bad.push(b.join(' '));return}
+  if(paren)notes.push(paren.trim());
+  out.push({d:iso,wd,t:st?(st+(en?'〜'+en:'')).replace(/：/g,':'):'',ev:T.ev,no:T.no,m:T.sub,venue,note:notes.join('／')})});
+ return {out,bad}}
+function mergeSched(list){let add=0,upd=0;list.forEach(x=>{const h=sched.find(s=>s.d===x.d&&s.ev===x.ev);if(h){Object.assign(h,x);upd++}else{sched.push(x);add++}});return {add,upd}}
+const SEED2=`12月12日(土)20:00〜22:00
+岡山☆倉敷 合同ともつく〜クリスマスナイト🧑‍🎄〜
+倉敷天満屋6階Nocca
+
+12月18日(金)19:00〜21:00
+第19回 玉野ともつく
+瀬戸内炉端のたり
+
+12月21日(月)21:00〜23:00
+第37回 Smile〜おかげさまで3周年🎈〜
+アミューズメントBARみじんこ
+
+1月9日(土)20:00～22:00
+第132回 せかつく〜New Year Party〜🎈
+ダイニングスタイルろく
+
+1月14日(木)21:00〜23:00
+⚠️いつもと日程異なります
+第38回 Smile
+アミューズメントBARみじんこ
+
+1月22日(金)20:00〜22:00
+岡山☆倉敷 合同ともつく
+ダイニングスタイルろく
+
+1月23日(土)19:00〜21:00
+第27回 岡大メシ
+Healthy Cafe TASTY＋
+
+2月6日(土)20:00～22:00
+第133回 せかつく
+ダイニングスタイルろく
+
+2月13日(土)20:00〜22:00
+第116回 倉敷ともつく
+倉敷天満屋6階Nocca
+
+2月15日(月)21:00〜23:00
+第39回 Smile
+アミューズメントBARみじんこ
+
+2月19日(金)19:00〜21:00
+第20回 玉野ともつく
+瀬戸内炉端のたり
+
+2月26日(金)20:00〜22:00
+第120回 岡山ともつく
+ダイニングスタイルろく
+
+2月28日(日)18:30〜21:00(受付開始18:00)
+ともつくin岡山城🏯`;
 let sched=store.get('sched',[
  {d:'2026-11-07',ev:'せかつく',no:'130',m:''},
  {d:'2026-11-14',ev:'倉敷ともつく',no:'115',m:''},
- {d:'2026-11-19',ev:'岡山大烏龍会',no:'',m:''},
- {d:'2026-12-12',ev:'岡山☆倉敷 合同ともつく',no:'',m:'クリスマスナイト'}]);
+ {d:'2026-11-19',ev:'岡山大烏龍会',no:'',m:''}]);
+/* 12月〜2月の予定を最初に1回だけ入れる（消した予定は戻さない） */
+if(!store.get('seed2',false)){mergeSched(parseSchedText(SEED2).out);store.set('seed2',true)}
 function sortSched(){sched.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);store.set('sched',sched)}
 function drawSched(){sortSched();
- $('#schedBody').innerHTML=sched.map((s,i)=>`<tr><td>${esc(fmtDate(s.d))}<br><span class="hint">${esc(s.d.slice(0,4))}</span></td><td>${esc(s.ev)}</td><td>${s.no?'第'+esc(s.no)+'回':'―'}</td><td>${esc(s.m||'')}</td><td><button data-del="${i}" aria-label="${esc(s.ev)}の予定を消す">消す</button></td></tr>`).join('')||'<tr><td colspan="5" class="hint">予定がありません</td></tr>';
+ $('#schedBody').innerHTML=sched.map((s,i)=>`<tr><td>${esc(fmtDate(s.d))}<br><span class="hint">${esc(s.d.slice(0,4))}</span></td><td>${esc(s.t||'')}</td><td>${esc(s.ev)}</td><td>${s.no?'第'+esc(s.no)+'回':'―'}</td><td>${esc(s.venue||'')}</td><td>${esc(s.m||'')}${s.note?`<br><span class="hint warn">${esc(s.note)}</span>`:''}</td><td><button data-del="${i}" aria-label="${esc(s.ev)}の予定を消す">消す</button></td></tr>`).join('')||'<tr><td colspan="7" class="hint">予定がありません</td></tr>';
  $$('[data-del]').forEach(b=>b.onclick=()=>{lastDel=sched.splice(+b.dataset.del,1)[0];drawSched();fillMake();$('#undo').hidden=false;toast(`${fmtDate(lastDel.d)} ${lastDel.ev} を消しました`)});
  const evs=[...new Set(sched.map(s=>s.ev))];$('#evList').innerHTML=evs.map(e=>`<option value="${esc(e)}">`).join('');}
 let lastDel=null;
@@ -449,9 +529,17 @@ $('#undo').onclick=()=>{if(lastDel){sched.push(lastDel);lastDel=null;drawSched()
 $('#sAdd').onclick=()=>{const d=$('#sDate').value,ev=$('#sEv').value.trim();if(!d||!ev){toast('開催日とイベントを入れてください');return}
  sched.push({d,ev,no:$('#sNo').value.trim(),m:$('#sMemo').value.trim()});['#sDate','#sEv','#sNo','#sMemo'].forEach(s=>$(s).value='');drawSched();fillMake();toast(`${fmtDate(d)} ${ev} を追加しました`)};
 $('#csvBtn').onclick=()=>$('#csvDlg').showModal();$('#cdCancel').onclick=()=>$('#csvDlg').close();
-$('#cdOk').onclick=()=>{let n=0,bad=0;$('#csvText').value.split(/\r?\n/).forEach(l=>{if(!l.trim())return;const [d,ev,no,m]=l.split(/[,，\t]/).map(x=>(x||'').trim());
- if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&ev){sched.push({d,ev,no,m});n++}else bad++});
- drawSched();fillMake();$('#csvDlg').close();$('#csvText').value='';toast(`${n}件追加しました`+(bad?`（${bad}行は形が違うので飛ばしました）`:''))};
+/* 貼り付けた文を読む：告知文の形、または「2026-12-12,イベント,回数,メモ」の1行1件 */
+function readPasted(){const v=$('#csvText').value;const csv=[],rest=[];
+ v.split(/\r?\n/).forEach(l=>{const c=l.split(/[,，\t]/).map(x=>(x||'').trim());if(/^\d{4}-\d{2}-\d{2}$/.test(c[0])&&c[1])csv.push({d:c[0],ev:c[1],no:c[2]||'',m:c[3]||''});else rest.push(l)});
+ const r=parseSchedText(rest.join('\n'));return {out:[...csv,...r.out],bad:r.bad}}
+function drawPrev(){const r=readPasted();if(!r.out.length&&!r.bad.length){$('#cdPrev').innerHTML='';return}
+ $('#cdPrev').innerHTML=`<h3 style="margin:6px 0">読み取り結果：${r.out.length}件${r.bad.length?`<span class="hint warn">（読めない所 ${r.bad.length}か所）</span>`:''}</h3><table><thead><tr><th>開催日</th><th>時間</th><th>イベント</th><th>回数</th><th>サブタイトル</th><th>会場</th><th>注意</th></tr></thead><tbody>`+
+ r.out.map(s=>`<tr><td>${esc(s.d.slice(0,4))}年${esc(fmtDate(s.d))}</td><td>${esc(s.t||'')}</td><td>${esc(s.ev)}</td><td>${s.no?'第'+esc(s.no)+'回':'―'}</td><td>${esc(s.m||'')}</td><td>${esc(s.venue||'')}</td><td>${esc(s.note||'')}</td></tr>`).join('')+
+ r.bad.map(b=>`<tr><td colspan="7" class="hint warn">読めませんでした：${esc(b)}</td></tr>`).join('')+'</tbody></table>'}
+$('#csvText').oninput=drawPrev;
+$('#cdOk').onclick=()=>{const r=readPasted();if(!r.out.length){toast('読み取れる予定がありません');return}const m=mergeSched(r.out);
+ drawSched();fillMake();$('#csvDlg').close();$('#csvText').value='';drawPrev();toast(`${m.add}件追加・${m.upd}件更新しました`+(r.bad.length?`（${r.bad.length}か所は読めないので飛ばしました）`:''))};
 
 /* ===== 制作 ===== */
 const appeal=ev=>/烏龍会/.test(ev)?'ビジネス交流（友達・商談成立とは断定しない）':/せかつく/.test(ev)?'国際交流・異文化交流':/玉野/.test(ev)?'地域交流・人の温かさ':/Smile/.test(ev)?'少人数交流':/岡大/.test(ev)?'岡山大学関係者の交流':/絆/.test(ev)?'深い仲間との繋がり・居場所':'友達作り・新しい繋がり';
@@ -462,7 +550,7 @@ function fillMake(){sortSched();const evs=[...new Set(sched.map(s=>s.ev))];if(!e
  const ds=sched.filter(s=>s.ev===curEv);if(!ds.some(s=>s.d===curDate))curDate=(ds[0]||{}).d||'';
  $('#dt').innerHTML=ds.map(s=>`<option value="${s.d}" ${s.d===curDate?'selected':''}>${esc(fmtDate(s.d))}${s.no?' 第'+esc(s.no)+'回':''}</option>`).join('');
  const cur=ds.find(s=>s.d===curDate);$('#dtHint').textContent=cur?'予定表と一致':'';$('#dtHint').className='hint ok';
- const fam=e=>/烏龍会/.test(e)?'u':/せかつく/.test(e)?'s':/Smile/.test(e)?'m':/岡大/.test(e)?'o':/絆/.test(e)?'k':'t';
+ const fam=e=>/烏龍会/.test(e)?'u':/せかつく/.test(e)?'s':/Smile/.test(e)?'m':/岡大/.test(e)?'o':/絆/.test(e)?'k':/玉野/.test(e)?'tm':'t';
  const next=sched.find(s=>s.d>curDate&&fam(s.ev)===fam(curEv));
  if(next){$('#nx').value=`${next.ev} ${fmtDate(next.d)}`+(next.m?' '+next.m:'');$('#nxHint').textContent='予定表の同じ系列の次の予定から自動入力';$('#nxHint').className='hint ok'}
  else{$('#nx').value='';$('#nxHint').textContent='次の予定が予定表にありません。告知なしにするか、予定表に入れてください';$('#nxHint').className='hint warn'}
