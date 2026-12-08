@@ -60,7 +60,7 @@ textarea{resize:vertical;line-height:1.6}
 .phone .bg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:100px!important;gap:6px;color:#D9D6D2;font-size:13px;text-align:center;padding:0 20px}
 .phone .bg b{font-size:15px;color:#fff}
 .phone .badge{position:absolute;left:12px;top:60px;background:#E6007E;color:#fff;font-weight:900;font-size:13px;padding:4px 10px;border-radius:4px}
-.phone .tel{position:absolute;left:8px;right:8px;top:210px;text-align:center;font-weight:900;font-size:23px;line-height:1.3;white-space:pre-line}
+.phone .tel{position:absolute;left:8px;right:8px;top:210px;text-align:center;font-weight:900;font-size:23px;line-height:1.3;white-space:pre}
 .phone .bigplay{position:absolute;left:50%;top:80%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .ctrl{display:flex;align-items:center;gap:8px}
 .ctrl button{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
@@ -284,7 +284,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div data-pane="tel" hidden>
      <h3 id="pnTitle"></h3>
      <div class="fix" id="fix" hidden><p id="fixMsg"></p><div class="opts" id="fixOpts"></div></div>
-     <div class="f"><label for="tText">文言（全角スペースで改行）</label><textarea id="tText" rows="2"></textarea></div>
+     <div class="f"><label for="tText">文言（全角スペースで改行・1行11文字まで）</label><textarea id="tText" rows="2"></textarea></div>
      <div class="f"><label for="tEmp">黄色にする言葉（1枚に1つ）</label><input id="tEmp" placeholder="例：これ見て"></div>
      <div class="nud"><span class="lb">出す</span><span class="val" id="tS"></span><button data-n="ts:-1">−1f</button><button data-n="ts:1">+1f</button></div>
      <div class="nud"><span class="lb">消す</span><span class="val" id="tE"></span><button data-n="te:-1">−1f</button><button data-n="te:1">+1f</button></div>
@@ -386,8 +386,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <dialog id="scriptDlg" aria-labelledby="sdTitle">
  <div class="dlg">
   <h2 id="sdTitle" style="margin:0">台本を取り込む</h2>
-  <p class="hint" style="margin:0;line-height:1.7">1行＝テロップ1枚。全角スペースのところで改行します。.txtファイルを選ぶか、下に貼り付けてください。取り込むと全行を添削し直します</p>
-  <label class="btn sec sm" style="align-self:flex-start;cursor:pointer">.txtファイルを選ぶ<input type="file" id="scriptFile" accept=".txt,text/plain" hidden></label>
+  <p class="hint" style="margin:0;line-height:1.7">Excel・スプシ（.xlsx／.csv）、.txt に対応。<b>1行＝テロップ1枚</b>（ExcelとスプシはA列）。セルの中の改行と全角スペースの所で改行し、1行が11文字を超える所は意味の切れ目で自動で改行します。スプシは「ファイル→ダウンロード→Microsoft Excel（.xlsx）」で保存したファイルを選んでください</p>
+  <label class="btn sec sm" style="align-self:flex-start;cursor:pointer">台本ファイルを選ぶ（Excel・スプシ・.txt）<input type="file" id="scriptFile" accept=".xlsx,.xls,.csv,.txt,text/plain,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden></label>
   <textarea id="scriptText" rows="10" aria-label="台本"></textarea>
   <span class="hint" id="scriptCount"></span>
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn sec" id="sdCancel">やめる</button><button class="btn pri" id="sdOk">取り込む</button></div>
@@ -621,11 +621,28 @@ $('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;
 
 /* ===== 添削 ===== */
 let sel={kind:'cut',i:0},telSel=0,scriptLoaded=false;
+const MAXCH=11;
+/* 1行が長いときは 900÷文字数 まで文字を小さくして、画面の端で勝手に折り返さないようにする */
+function fitSize(text,size){const L=Math.max(1,...String(text).split('\n').map(l=>[...l].length));return Math.min(size,Math.floor(900/L))}
+/* 11文字を超える行を、助詞や記号のあと（意味の切れ目）で改行する */
+const BRK=/(は|が|を|に|で|と|も|の|へ|や|から|まで|より|ても|でも|けど|ので|のに|たら|なら|って|て|、|。|！|？|!|\?|…|）|」|』|”| |　)$/;
+function splitNice(line){const a=[...line.trim()],N=a.length;if(N<=MAXCH)return N?[a.join('')]:[];
+ /* 単語の切れ目（ブラウザの日本語辞書）を調べ、行数が少なく・意味が切れない改行位置を点数で選ぶ */
+ const bset=new Set();try{let n=0;for(const g of new Intl.Segmenter('ja',{granularity:'word'}).segment(a.join(''))){n+=[...g.segment].length;bset.add(n)}}catch(e){}
+ const CLOSE=/^[”’）」』、。！？!?…ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョ・〜]/,OPEN=/[“‘（「『]$/;
+ const best=Array(N+1).fill(Infinity),prev=Array(N+1).fill(-1);best[0]=0;
+ for(let j=1;j<=N;j++)for(let i=Math.max(0,j-MAXCH);i<j;i++){if(best[i]===Infinity)continue;
+  const L=a.slice(i,j).join(''),len=j-i;let c=10;
+  if(j<N){if(!bset.has(j))c+=20;if(!BRK.test(L))c+=6;if(CLOSE.test(a[j]))c+=30;if(OPEN.test(L))c+=30}
+  if(len<=3)c+=12;
+  if(best[i]+c<best[j]){best[j]=best[i]+c;prev[j]=i}}
+ const out=[];for(let j=N;j>0;j=prev[j])out.unshift(a.slice(prev[j],j).join('').trim());return out.filter(Boolean)}
+function autoBreak(text){return String(text).replace(/\r\n?/g,'\n').replace(/　/g,'\n').split('\n').flatMap(splitNice).join('\n')}
 function review(t){const r=[];const lines=t.text.split('\n');
  if(/[、。]/.test(t.text))r.push('句読点（、。）が入っています');
  bans.forEach(b=>{if(b&&t.text.includes(b))r.push(`禁止ワード「${b}」`)});
- if(lines.length>2)r.push('3行以上あります');
- lines.forEach((l,k)=>{if([...l].length>14)r.push(`${k+1}行目が${[...l].length}文字（目安14文字）`)});
+ if(lines.length>3)r.push('4行以上あります（3行まで）');
+ lines.forEach((l,k)=>{if([...l].length>MAXCH)r.push(`${k+1}行目が${[...l].length}文字（1行${MAXCH}文字まで）`)});
  if(!t.text.trim())r.push('空です');
  if(t.y<220||t.y>1500)r.push('位置が安全範囲（Y220〜1500）の外です');
  if(t.emp&&!t.text.replace(/\n/g,'').includes(t.emp.replace(/\s/g,'')))r.push(`黄色にする言葉「${t.emp}」が文言にありません`);
@@ -676,7 +693,7 @@ function drawInsp(){
  if(sel.kind==='tel'||!$('[data-pane="tel"]').hidden){const t=E.telops[telSel];if(t){const [a,b]=telRange(t);$('#pnTitle').textContent=`${telSel+1}枚目`;
   if(document.activeElement!==$('#tText'))$('#tText').value=t.text.replace(/\n/g,'　');if(document.activeElement!==$('#tEmp'))$('#tEmp').value=t.emp;
   $('#tS').textContent=tc(a);$('#tE').textContent=tc(b)+`（${b-a}f）`;$('#tLink').checked=t.link;
-  $('#tY').value=t.y;$('#tYv').textContent=`：${t.y}${t.y<220||t.y>1500?'（範囲外）':''}`;$('#tSize').value=t.size;$('#tSizev').textContent=`：${t.size}`;
+  $('#tY').value=t.y;$('#tYv').textContent=`：${t.y}${t.y<220||t.y>1500?'（範囲外）':''}`;$('#tSize').value=t.size;{const fs=fitSize(t.text,t.size);$('#tSizev').textContent=`：${t.size}`+(fs<t.size?`（1行が長いので${fs}に自動で縮小）`:'')}
   $('#styles').innerHTML=STYLES.map(s=>`<button aria-pressed="${t.style===s.id}" data-st="${s.id}" style="color:${s.c};text-shadow:${shadow(s.o)}">${s.name}</button>`).join('');
   $$('[data-st]').forEach(b=>b.onclick=()=>{snap();t.style=b.dataset.st;all()});
   const f=$('#fix');if(t.manual){f.hidden=false;$('#fixMsg').textContent=`${t.manual[0]}。直し方を選んでください`;$('#fixOpts').innerHTML=t.manual[1].map((o,k)=>`<button data-k="${k}">${esc(o)}</button>`).join('');
@@ -716,18 +733,28 @@ $('#pCat').innerHTML=Object.keys(PHRASES).map(k=>`<option>${k}</option>`).join('
 function fillPhrases(){$('#pPhrase').innerHTML=PHRASES[$('#pCat').value].map(p=>`<option>${esc(p)}</option>`).join('')}
 $('#pCat').onchange=fillPhrases;fillPhrases();
 $('#usePhrase').onclick=()=>{$('#tText').value=$('#pPhrase').value.replace(/ /g,'　');toast('文言を入れました。「文言を確定して添削」で確定します')};
-$('#saveT').onclick=()=>{snap();const t=E.telops[telSel];t.text=$('#tText').value.trim().replace(/　/g,'\n');t.emp=$('#tEmp').value.trim();delete t.manual;all();toast(t.ok?'添削し直して合格':'まだ直すところがあります')};
+$('#saveT').onclick=()=>{snap();const t=E.telops[telSel];t.text=autoBreak($('#tText').value.trim());t.emp=$('#tEmp').value.trim();delete t.manual;all();toast(t.ok?'添削し直して合格':'まだ直すところがあります')};
 $('#playT').onclick=()=>{const [a,b]=telRange(E.telops[telSel]);seekF(a);playUntil=b;play()};
 
 /* ===== 台本の取り込み ===== */
 $$('[data-openscript]').forEach(b=>b.onclick=()=>{$('#scriptDlg').showModal();countScript()});
 $('#sdCancel').onclick=()=>$('#scriptDlg').close();
-$('#scriptFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#scriptText').value=r.result;countScript()};r.readAsText(f,'utf-8')};
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=ok;sc.onerror=()=>ng(new Error('Excelを読む部品を読み込めませんでした'));document.head.appendChild(sc)})}
+/* 表の1行＝テロップ1枚（A列。A列が空なら、その行の最初に文字がある列） */
+function rowsToScript(rows){let out=rows.map(r=>(r||[]).map(c=>c==null?'':String(c).trim())).map(r=>r[0]||r.find(c=>c)||'').filter(Boolean);
+ if(out.length&&/^(テロップ|台本|文言|セリフ|内容|No\.?|番号)$/i.test(out[0]))out.shift();
+ return out.map(c=>autoBreak(c).split('\n').join('　')).join('\n')}
+$('#scriptFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const ext=(f.name.split('.').pop()||'').toLowerCase();
+ try{if(ext==='txt'){$('#scriptText').value=(await f.text()).split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>autoBreak(l).split('\n').join('　')).join('\n')}
+  else{await loadXLSX();const wb=ext==='csv'?XLSX.read(await f.text(),{type:'string'}):XLSX.read(await f.arrayBuffer(),{type:'array'});
+   const ws=wb.Sheets[wb.SheetNames[0]];$('#scriptText').value=rowsToScript(XLSX.utils.sheet_to_json(ws,{header:1,raw:false,blankrows:false}))}
+  countScript();toast(`${f.name} を読み込みました。内容を確かめて「取り込む」を押してください`)}
+ catch(err){toast('読み込めませんでした：'+err.message)}};
 $('#scriptText').oninput=countScript;
 function scriptLines(){return $('#scriptText').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean)}
 function countScript(){const n=scriptLines().length;$('#scriptCount').textContent=n?`${n}行 → テロップ${n}枚${vType==='d'&&n!==9?'（ダイジェストの基準は9枚）':''}`:'まだ何も入っていません'}
 $('#sdOk').onclick=()=>{const ls=scriptLines();if(!ls.length){toast('台本が空です');return}snap();
- E.telops=ls.map((l,i)=>mkT(l,STYLES[i%4].id,'',i,ls.length));telSel=0;scriptLoaded=true;reviewAll();
+ E.telops=ls.map((l,i)=>mkT(autoBreak(l),STYLES[i%4].id,'',i,ls.length));telSel=0;scriptLoaded=true;reviewAll();
  $('#scriptState').textContent=`取り込み済み：${ls.length}行（${E.telops.filter(t=>t.ok).length}行が添削で合格）`;
  $('#scriptDlg').close();drawSteps();selectItem('tel',0,true);all();toast(`台本${ls.length}行を取り込み、添削し直しました`)};
 function buildFromMats(){const vids=mats.filter(m=>m.use&&m.kind==='video');if(!vids.length)return;const used={};
@@ -755,7 +782,7 @@ function render(){const f=Math.min(curF(),totalF()-1),tot=totalF();
  if(t){txt=t.text;st=STYLES.find(s=>s.id===t.style);y=t.y;size=t.size;emp=t.emp;if(playing&&ti>=0&&ti!==telSel&&sel.kind==='tel'){telSel=ti;sel.i=ti;drawTelops();drawInsp()}}
  else if(w.kind==='sec'&&E.secs[w.i].k==='shout'){const s=E.secs[w.i];txt=w.off<s.shS+(s.shE-s.shS)/2?'＼繋がりのきっかけ／':curEv+'！';st={c:'#1E50E6',o:'#fff'};y=w.off<s.shS+(s.shE-s.shS)/2?300:470;size=w.off<s.shS+(s.shE-s.shS)/2?104:150}
  const el=$('#pTel'),H=$('#phone').clientHeight||480,sc=H/1920;
- el.style.top=(y*sc)+'px';el.style.transform='translateY(-50%)';el.style.fontSize=(size*sc*0.9)+'px';
+ el.style.top=(y*sc)+'px';el.style.transform='translateY(-50%)';el.style.fontSize=(fitSize(txt,size)*sc*0.9)+'px';
  if(st){el.style.color=st.c;el.style.textShadow=shadow(st.o)}
  if(emp&&txt.replace(/\n/g,'').includes(emp)){const i=txt.indexOf(emp);el.innerHTML=i>=0?esc(txt.slice(0,i))+`<span style="color:#FFE600;text-shadow:${shadow('#E6007E')}">${esc(emp)}</span>`+esc(txt.slice(i+emp.length)):esc(txt)}else el.textContent=txt;
  $('#safe').hidden=!$('#showSafe').checked;try{syncBgm()}catch(e){}}
