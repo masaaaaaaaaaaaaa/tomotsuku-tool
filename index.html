@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ともつく動画制作ツール 試作（画面だけ）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1C1B1A;--sub:#5E5A55;--mute:#8A857F;--line:#E4E0DB;--bg:#F4F3F1;--card:#fff;--pri:#C2006A;--pri-d:#8F004E;--ok:#1F6B3A;--ok-bg:#EEF6F0;--warn:#8A4B00;--warn-bg:#FFF4E5}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans JP',sans-serif;color:var(--ink);background:var(--bg)}
+button,select,input,textarea{font-family:inherit;font-size:15px}
+.app{display:flex;min-height:100vh}
+nav{width:220px;flex:none;background:var(--ink);color:#F4F3F1;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+nav .logo{font-weight:900;font-size:17px;padding:0 8px 16px}
+nav button{all:unset;cursor:pointer;padding:12px;border-radius:8px;color:#D9D6D2;font-size:15px}
+nav button[aria-current="page"]{background:var(--pri);color:#fff;font-weight:700}
+nav button:focus-visible{outline:2px solid #fff}
+nav .ver{margin-top:auto;font-size:12px;color:#A9A5A0;padding:8px;line-height:1.6}
+main{flex:1;min-width:0;padding:28px 32px}
+h1{margin:0;font-size:24px;font-weight:900}
+h2{margin:0 0 12px;font-size:16px;font-weight:900}
+h3{margin:0 0 8px;font-size:14px;font-weight:900}
+.lead{margin:6px 0 0;font-size:14px;color:var(--sub)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:20px}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.card{background:var(--card);border-radius:14px;padding:22px}
+.btn{border:0;border-radius:10px;padding:12px 20px;min-height:48px;cursor:pointer;font-weight:700}
+.btn.pri{background:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri-d)}
+.btn.pri:disabled{background:#CFCBC6;color:#6B6660;cursor:not-allowed}
+.btn.sec{background:#fff;border:1px solid #CFCBC6;color:var(--ink);font-weight:400}
+.btn.sm{min-height:40px;padding:8px 14px;font-size:14px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
+.f{display:flex;flex-direction:column;gap:6px}.f.w2{grid-column:span 2}
+.f label,.f .lb{font-size:13px;font-weight:700;color:var(--sub)}
+.f select,.f input,.box,textarea{padding:11px;border:1px solid #CFCBC6;border-radius:8px;background:#fff;min-height:46px;width:100%}
+textarea{resize:vertical;line-height:1.6}
+.f input[type=checkbox]{width:auto;min-height:0;padding:0;margin:0 4px 0 0;vertical-align:middle}
+#matFilter button{flex:none;white-space:nowrap;padding:10px 14px;min-height:44px}
+.hint{font-size:12px;color:var(--sub)}.hint.ok{color:var(--ok)}.hint.warn{color:var(--warn)}
+.seg{display:flex;border:1px solid #CFCBC6;border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;padding:12px;min-height:46px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff;font-weight:700}
+.drop{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:2px dashed #CFCBC6;border-radius:10px;padding:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;font-size:13px}
+.chip{border-radius:999px;padding:4px 12px;background:var(--ok-bg);color:var(--ok)}.chip.w{background:var(--warn-bg);color:var(--warn)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.steps li{display:flex;justify-content:space-between;gap:8px;color:var(--mute)}
+.steps li.done{color:var(--ink)}.steps li.done b{color:var(--ok)}
+.steps li.now{color:var(--ink)}.steps li.now b{color:var(--pri)}
+.bar{margin-top:14px;height:8px;background:#EAE7E3;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pri);width:0;transition:width .4s}
+.alert{background:var(--warn-bg);border-radius:14px;padding:18px 22px}
+.alert h2{color:var(--warn);font-size:15px}
+.alert p{margin:0 0 12px;font-size:14px;line-height:1.7}
+/* プレビュー */
+.pv{flex:none;width:270px;display:flex;flex-direction:column;gap:10px}
+.phone{width:270px;height:480px;border-radius:16px;background:#3A3632;position:relative;overflow:hidden}
+.phone video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.phone .bg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:100px!important;gap:6px;color:#D9D6D2;font-size:13px;text-align:center;padding:0 20px}
+.phone .bg b{font-size:15px;color:#fff}
+.phone .badge{position:absolute;left:12px;top:60px;background:#E6007E;color:#fff;font-weight:900;font-size:13px;padding:4px 10px;border-radius:4px}
+.phone .tel{position:absolute;left:8px;right:8px;top:210px;text-align:center;font-weight:900;font-size:23px;line-height:1.3;white-space:pre-line}
+.phone .bigplay{position:absolute;left:50%;top:80%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ctrl{display:flex;align-items:center;gap:8px}
+.ctrl button{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+.ctrl input[type=range]{flex:1;min-width:0;accent-color:var(--pri)}
+.ctrl .tm{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;text-align:right}
+.tl{display:flex;height:44px;border-radius:8px;overflow:hidden;font-size:12px;font-weight:700;color:#fff;position:relative}
+.tl div{display:flex;align-items:center;padding:0 6px;cursor:pointer;overflow:hidden;white-space:nowrap}
+.tl div:hover{filter:brightness(1.15)}
+.tl .head-line{position:absolute;top:0;bottom:0;width:2px;background:#fff;padding:0;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:6px}
+.trow{display:grid;grid-template-columns:24px minmax(0,1fr) 70px 64px;gap:8px;padding:10px 6px;border-bottom:1px solid var(--line);align-items:center;font-size:14px;cursor:pointer;border-radius:6px}
+.trow:hover{background:#FAF8F6}.trow.sel{background:#FCEAF3}
+.trow .t{font-size:12px;color:var(--sub)}
+.trow .why{display:block;font-size:12px;color:var(--warn)}
+.st-ok{color:var(--ok);font-weight:700}.st-ng{color:var(--warn);font-weight:700}
+.panel{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.styles{display:flex;flex-wrap:wrap;gap:8px}
+.styles button{border:2px solid var(--line);background:#5A554F;border-radius:8px;padding:8px 10px;cursor:pointer;font-weight:900;font-size:14px;min-height:44px}
+.styles button[aria-pressed="true"]{border-color:var(--pri);box-shadow:0 0 0 2px #FCEAF3}
+.fix{background:var(--warn-bg);border-radius:10px;padding:14px}
+.fix p{margin:0 0 10px;font-size:13px;color:#3D2A10}
+.fix .opts{display:flex;flex-direction:column;gap:8px}
+.fix button{text-align:left;background:#fff;border:1px solid #E0C9A6;border-radius:8px;padding:10px 12px;cursor:pointer;min-height:44px}
+.qa{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.qa li{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.qa button{border:1px solid #E0C9A6;background:var(--warn-bg);color:var(--warn);font-weight:700;border-radius:6px;padding:6px 10px;min-height:36px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--sub);white-space:nowrap}
+td button{border:1px solid #CFCBC6;background:#fff;border-radius:6px;padding:6px 10px;min-height:36px;cursor:pointer}
+.scroll{overflow-x:auto}
+.addrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-top:14px}
+.addrow .f input,.addrow .f select{min-height:44px}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:24px;display:flex;flex-direction:column;gap:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;z-index:10}
+.toast.on{opacity:1}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:2px 8px;background:#EAE7E3;color:var(--sub);margin:2px}
+.note{font-size:12px;color:var(--mute);margin-top:18px}
+.src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.urlrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.urlrow input{padding:11px;border:1px solid #CFCBC6;border-radius:8px;min-height:46px}
+.srcb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px solid #CFCBC6;border-radius:10px;background:#fff;padding:12px 6px;min-height:76px;cursor:pointer;font-size:13px;text-align:center;color:var(--ink)}
+.srcb:hover{border-color:var(--pri);color:var(--pri)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px}
+.mtog{all:unset;display:flex;flex-direction:column;cursor:pointer;width:100%}.mtog:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.rb{padding:0 8px 8px;display:flex;flex-direction:column;gap:4px;font-size:11px}
+.rb .bar2{height:6px;background:#EAE7E3;border-radius:3px;position:relative;overflow:hidden}.rb .bar2 i{position:absolute;top:0;bottom:0;background:var(--pri)}
+.rb button{border:1px solid #CFCBC6;background:#fff;border-radius:6px;padding:6px;min-height:36px;cursor:pointer;font-size:12px}
+.mc{display:flex;flex-direction:column;justify-content:flex-start;border:2px solid var(--pri);border-radius:10px;background:#fff;padding:0;cursor:pointer;text-align:left;overflow:hidden;position:relative;font-size:12px;color:var(--ink)}
+.mc.off{border-color:var(--line);opacity:.5}
+.mc .th{position:relative;width:100%;aspect-ratio:9/16;background:#3A3632;display:flex;align-items:center;justify-content:center;color:#D9D6D2;overflow:hidden}
+.mc .th img,.mc .th video{width:100%;height:100%;object-fit:cover;display:block}
+.mc .use{position:absolute;bottom:6px;right:6px;background:var(--pri);color:#fff;border-radius:999px;padding:2px 8px;font-weight:700}
+.mc.off .use{background:#5E5A55}
+.mc .kind{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;padding:2px 6px}
+.mc .meta{padding:6px 8px;display:flex;flex-direction:column;gap:2px}
+.mc .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc .sm2{color:var(--sub)}.mc .wn{color:var(--warn);font-weight:700}
+.cl{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.fb{width:auto!important;border-radius:8px!important;padding:0 10px;font-size:13px;font-weight:700}
+.safe{position:absolute;left:0;right:0;top:calc(220/1920*100%);height:calc(1280/1920*100%);border-top:1px dashed #7CFC9A;border-bottom:1px dashed #7CFC9A;pointer-events:none}
+.safe::after{content:"";position:absolute;right:0;top:calc((1000 - 220)/1280*100%);width:calc(160/1080*100%);height:calc((1500 - 1000)/1280*100%);background:rgba(255,80,80,.25)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-6px 0 14px}
+.tabs button{border:0;background:none;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:700;color:var(--sub);border-bottom:3px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--pri);border-bottom-color:var(--pri)}
+.insp [data-pane]{display:flex;flex-direction:column;gap:14px}
+.nud{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.nud .lb{font-size:13px;font-weight:700;color:var(--sub);flex:1 1 100%}
+.nud .val{font-variant-numeric:tabular-nums;font-size:15px;font-weight:700;min-width:120px}
+.nud button{border:1px solid #CFCBC6;background:#fff;border-radius:8px;padding:6px 10px;min-height:40px;min-width:48px;cursor:pointer;font-size:13px}
+.nud button:hover{border-color:var(--pri)}
+.tlw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#FAF8F6}
+.tlin{position:relative;padding-bottom:6px}
+.ruler{position:relative;height:26px;margin-left:70px;cursor:pointer;border-bottom:1px solid var(--line)}
+.ruler span{position:absolute;top:0;height:26px;border-left:1px solid #CFCBC6;font-size:11px;color:var(--sub);padding-left:3px}
+.trk{display:flex;align-items:stretch;height:46px;margin-top:6px}
+.tn{width:70px;flex:none;font-size:12px;font-weight:700;color:var(--sub);display:flex;align-items:center;padding-left:8px;position:sticky;left:0;background:#FAF8F6;z-index:2}
+.lane{position:relative;flex:1}
+.blk{position:absolute;top:0;bottom:0;border:0;border-radius:4px;color:#fff;font-size:11px;font-weight:700;padding:0 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;box-shadow:inset -1px 0 0 rgba(255,255,255,.5);text-align:left}
+.blk.on{outline:3px solid var(--ink);outline-offset:-3px;z-index:1}
+.blk.tb{background:#FFE9F3;color:var(--ink);border:1px solid #E6007E}.blk.tb.ng{background:var(--warn-bg);border-color:var(--warn)}
+.blk.fixed{background:#E6ECFD;color:#1E50E6;border:1px solid #1E50E6;cursor:default;display:flex;align-items:center}
+.blk.aud{background:#DDEFE3;color:var(--ok);top:4px;bottom:4px}.blk.duck{background:#1F6B3A;top:4px;bottom:4px;z-index:1}
+.ph{position:absolute;top:0;bottom:0;width:2px;background:var(--pri);pointer-events:none;z-index:3}
+[hidden]{display:none!important}
+@media (max-width:760px){
+ .app{flex-direction:column}
+ nav{width:auto;flex-direction:row;overflow-x:auto;padding:10px;gap:4px}
+ nav .logo,nav .ver{display:none}
+ nav button{white-space:nowrap}
+ main{padding:18px 14px}
+ .form{grid-template-columns:minmax(0,1fr)}.f.w2{grid-column:auto}
+ .pv{margin:0 auto}
+ .addrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .src{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .row>.card{flex:1 1 100%!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <nav aria-label="画面の切り替え">
+  <div class="logo">ともつく制作ツール</div>
+  <button data-go="make" aria-current="page">制作</button>
+  <button data-go="edit">編集・検品</button>
+  <button data-go="sched">予定表</button>
+  <button data-go="set">設定</button>
+  <button data-go="hist">制作履歴</button>
+  <div class="ver">ルール：SKILL.md 2026-11-30版<br>※画面だけの試作です</div>
+ </nav>
+ <main>
+
+ <!-- 制作 -->
+ <section id="make">
+  <div class="head">
+   <div><h1>新しく作る</h1><p class="lead">イベントと素材フォルダを選ぶだけ。日付と次回の告知は予定表から入ります</p></div>
+   <button class="btn pri" id="start">制作を始める</button>
+  </div>
+  <div class="row">
+   <div class="card" style="flex:3 1 460px;min-width:0">
+    <div class="form">
+     <div class="f"><label for="ev">イベント</label><select id="ev"></select><span class="hint" id="evHint"></span></div>
+     <div class="f"><span class="lb">動画の種類</span>
+      <div class="seg" role="group" aria-label="動画の種類"><button aria-pressed="true" data-type="d">ダイジェスト</button><button aria-pressed="false" data-type="y">予告</button></div>
+      <span class="hint" id="typeHint">30〜35秒・本編18カット・テロップ9枚</span></div>
+     <div class="f"><label for="dt">開催日（予定表から）</label><select id="dt"></select><span class="hint" id="dtHint"></span></div>
+     <div class="f" id="fxWrap"><label for="fx">締め前の演出</label>
+      <select id="fx"><option>自動（前回と違うもの）</option><option>A 写真が重なる</option><option>B 3分割</option><option>D 一時停止から光</option><option>F 紙吹雪</option></select>
+      <span class="hint">前回：A　今回の候補：B・D・F</span></div>
+     <div class="f w2"><label for="nx">次回の告知</label><input id="nx">
+      <span class="hint" id="nxHint"></span>
+      <label class="hint" style="font-weight:400"><input type="checkbox" id="noNext"> 告知を入れない</label></div>
+     <div class="f w2"><span class="lb">素材（下の「素材を選ぶ」で使うものを決めます）</span>
+      <div class="src">
+       <label class="srcb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>PCのフォルダごと</span><input type="file" id="inFolder" webkitdirectory directory multiple hidden></label>
+       <label class="srcb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span>スマホの写真・動画</span><input type="file" id="inPhone" accept="image/*,video/*" multiple hidden></label>
+      </div>
+      <div class="urlrow"><label for="urlIn" class="lb" style="flex:1 1 100%">GoogleドライブかDropboxのURL（ファイルでもフォルダでも）</label>
+       <input id="urlIn" inputmode="url" placeholder="https://drive.google.com/… または https://www.dropbox.com/…" style="flex:1 1 260px;min-width:0"><button class="btn sec" id="urlAdd">読み込む</button></div>
+      <span class="hint" id="urlHint">貼り付けると、ファイルかフォルダかを自動で見分けます</span>
+      <div class="chips" id="chips"><span class="hint">まだ素材がありません</span></div></div>
+     <div class="f w2"><span class="lb">台本（なくても作れます）</span>
+      <div class="drop"><div style="flex:1 1 240px;min-width:0;font-size:14px" id="scriptState">取り込んでいません。AIが過去テロップから作ります</div><button class="btn sec" data-openscript>台本を取り込む</button></div></div>
+     <div class="f w2"><span class="lb">BGM</span><div class="box">STEP（同梱）</div><span class="hint" id="bgmHint">「繋がりのきっかけ」71.1秒を集合動画の頭へ</span></div>
+    </div>
+   </div>
+   <div style="flex:2 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px">
+    <div class="card"><h2>進み具合</h2><ol class="steps" id="steps"></ol><div class="bar"><i id="barI"></i></div></div>
+    <div class="alert" id="ask" hidden><h2>あなたの確認が必要</h2><p>集合動画の掛け声が2回あります。どちらを使いますか？</p>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" data-shout="1">1回目（0:48）</button><button class="btn sec" data-shout="2">2回目（0:51）</button></div></div>
+   </div>
+  </div>
+ <div class="card" id="matCard" style="margin-top:20px">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px">
+   <h2 style="margin:0">素材を選ぶ</h2><span class="hint" id="matSum"></span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
+   <div class="seg" role="group" aria-label="絞り込み" id="matFilter" style="flex:0 1 auto">
+    <button aria-pressed="true" data-f="all">すべて</button><button aria-pressed="false" data-f="video">動画</button><button aria-pressed="false" data-f="image">写真</button><button aria-pressed="false" data-f="off">使わない</button></div>
+   <button class="btn sec sm" id="useAll">表示中を全部使う</button><button class="btn sec sm" id="useNone">表示中を全部外す</button><button class="btn sec sm" id="matClear">素材を全部取り消す</button>
+  </div>
+  <div class="mgrid" id="mgrid"></div>
+  <p class="hint" style="margin:12px 0 0">カードを押すと「使う／使わない」が切り替わります。元のファイルは変更しません</p>
+ </div>
+ </section>
+
+ <!-- 編集・検品 -->
+ <section id="edit" hidden>
+  <div class="head">
+   <div><h1 id="eTitle"></h1><p class="lead" id="eLead"></p></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn sec sm" id="undoBtn" disabled>元に戻す</button><button class="btn sec sm" id="redoBtn" disabled>やり直す</button>
+    <button class="btn sec sm" data-openscript>台本を取り込む</button><button class="btn sec sm" id="xml">Premiereで開く（XML）</button><button class="btn pri" id="export" disabled>本番MP4を書き出す</button></div>
+  </div>
+  <div class="row">
+   <div class="pv">
+    <div class="phone" aria-label="プレビュー" id="phone">
+     <video id="cutVid" muted playsinline preload="auto" hidden></video>
+     <video id="vid" playsinline preload="metadata" hidden></video>
+     <div class="bg" id="pBg"><b id="pSec">本編</b><span id="pSecSub"></span></div>
+     <div class="badge" id="pBadge"></div>
+     <div class="tel" id="pTel"></div>
+     <div class="safe" id="safe" hidden></div>
+     <button class="bigplay" id="bigPlay" aria-label="再生"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
+    </div>
+    <div class="ctrl">
+     <button id="playBtn" aria-label="再生"><svg id="icoPlay" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><svg id="icoPause" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button>
+     <button class="fb" id="stepB" aria-label="1フレーム戻る">−1f</button><button class="fb" id="stepF" aria-label="1フレーム進む">+1f</button>
+     <span class="tm" id="tm"></span>
+    </div>
+    <label class="hint" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="showSafe"> 文字の安全範囲を表示（Y220〜1500・右下のボタン列）</label>
+    <label class="btn sec sm" style="text-align:center;display:block;cursor:pointer">確認用MP4を開いて重ねて見る<input type="file" id="vidFile" accept="video/*" hidden></label>
+    <span class="hint" id="vidHint">キー操作：スペース＝再生／←→＝1フレーム（Shiftで10フレーム）／⌘Z＝元に戻す</span>
+   </div>
+
+   <div class="card insp" style="flex:1 1 380px;min-width:0">
+    <div class="tabs" role="tablist" aria-label="細かい修正">
+     <button role="tab" aria-selected="true" data-tab="cut">カット</button><button role="tab" aria-selected="false" data-tab="tel">テロップ</button><button role="tab" aria-selected="false" data-tab="snd">音</button></div>
+
+    <div data-pane="cut">
+     <h3 id="cTitle"></h3>
+     <div id="cMain">
+      <div class="f"><label for="cSrc">使う素材</label><select id="cSrc"></select></div>
+      <p class="hint" id="cRange" hidden style="margin:0"></p>
+      <div class="nud"><span class="lb">素材の使い始め</span><span class="val" id="cIn"></span>
+       <button data-n="in:-10">−10f</button><button data-n="in:-1">−1f</button><button data-n="in:1">+1f</button><button data-n="in:10">+10f</button></div>
+      <div class="nud"><span class="lb">長さ</span><span class="val" id="cLen"></span>
+       <button data-n="len:-1">−1f</button><button data-n="len:1">+1f</button><button id="cStd">基準に戻す</button></div>
+      <div class="f"><label for="cX">縦の切り抜き位置（横長素材）<span id="cXv"></span></label><input type="range" id="cX" min="-100" max="100" step="1"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="cPrev">← 前と入れ替え</button><button class="btn sec sm" id="cNext">後ろと入れ替え →</button><button class="btn sec sm" id="cDup">複製</button><button class="btn sec sm" id="cDel">このカットを消す</button></div>
+     </div>
+     <div id="cSec" hidden>
+      <div class="f" id="fxRow"><label for="cFx">締め前の演出</label><select id="cFx"><option value="A">A 写真が重なる</option><option value="B">B 3分割</option><option value="D">D 一時停止から光</option><option value="F">F 紙吹雪</option></select></div>
+      <div class="nud"><span class="lb">区間の長さ</span><span class="val" id="sLen"></span><button data-n="slen:-1">−1f</button><button data-n="slen:1">+1f</button></div>
+      <p class="hint" id="sNote"></p>
+     </div>
+    </div>
+
+    <div data-pane="tel" hidden>
+     <h3 id="pnTitle"></h3>
+     <div class="fix" id="fix" hidden><p id="fixMsg"></p><div class="opts" id="fixOpts"></div></div>
+     <div class="f"><label for="tText">文言（全角スペースで改行）</label><textarea id="tText" rows="2"></textarea></div>
+     <div class="f"><label for="tEmp">黄色にする言葉（1枚に1つ）</label><input id="tEmp" placeholder="例：これ見て"></div>
+     <div class="nud"><span class="lb">出す</span><span class="val" id="tS"></span><button data-n="ts:-1">−1f</button><button data-n="ts:1">+1f</button></div>
+     <div class="nud"><span class="lb">消す</span><span class="val" id="tE"></span><button data-n="te:-1">−1f</button><button data-n="te:1">+1f</button></div>
+     <label class="hint" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tLink"> カットの切り替えに合わせる（外すと上のフレーム指定が使えます）</label>
+     <div class="f"><label for="tY">縦の位置 Y<span id="tYv"></span></label><input type="range" id="tY" min="150" max="1700" step="10"></div>
+     <div class="f"><label for="tSize">文字の大きさ<span id="tSizev"></span></label><input type="range" id="tSize" min="60" max="160" step="2"></div>
+     <div class="f"><span class="lb">見た目のテンプレート</span><div class="styles" id="styles" role="group" aria-label="見た目のテンプレート"></div></div>
+     <div class="f"><label for="pCat">文言のテンプレート（過去テロップから）</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="pCat" style="flex:1 1 130px"></select><select id="pPhrase" style="flex:3 1 200px"></select><button class="btn sec sm" id="usePhrase">この文言にする</button></div></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" id="saveT">文言を確定して添削</button><button class="btn sec sm" id="playT">この1枚を再生</button></div>
+    </div>
+
+    <div data-pane="snd" hidden>
+     <div class="nud"><span class="lb">BGMを曲の何秒から使うか</span><span class="val" id="aStart"></span><button data-n="bgm:-1">−1f</button><button data-n="bgm:1">+1f</button><button id="aAuto">自動に戻す</button></div>
+     <p class="hint" id="aSync"></p>
+     <div class="f"><label for="aDuck">集合中にBGMを下げる量<span id="aDuckv"></span></label><input type="range" id="aDuck" min="-24" max="0" step="1"></div>
+     <div class="f"><label for="aRet">BGMを戻す時間<span id="aRetv"></span></label><input type="range" id="aRet" min="0.1" max="1.5" step="0.1"></div>
+     <div class="nud"><span class="lb">掛け声の始まり（集合の頭から）</span><span class="val" id="aShS"></span><button data-n="shs:-1">−1f</button><button data-n="shs:1">+1f</button></div>
+     <div class="nud"><span class="lb">掛け声の終わり</span><span class="val" id="aShE"></span><button data-n="she:-1">−1f</button><button data-n="she:1">+1f</button></div>
+     <div class="f"><label for="aSe">効果音（テロップが出るたび）</label><select id="aSe"><option>なし</option><option>ポップ（小）</option><option>ポップ（中）</option></select></div>
+     <p class="hint">書き出すときに −14 LUFS±1・ピーク −1.5dBTP以下に整えます</p>
+    </div>
+   </div>
+
+   <div class="card" style="flex:0 1 230px;min-width:0"><h2>検品（10項目）</h2><ul class="qa" id="qa"></ul>
+    <p class="hint" style="margin-top:12px;line-height:1.6">「確認」は人が見て決める項目。テロップ全合格＋全項目OKで本番を書き出せます</p></div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+    <h2 style="margin:0">タイムライン</h2>
+    <label class="hint" style="display:flex;gap:8px;align-items:center">拡大<input type="range" id="zoom" min="20" max="200" step="5" value="40" style="width:140px;accent-color:var(--pri)"></label></div>
+   <div class="tlw" id="tlw">
+    <div class="tlin" id="tlin">
+     <div class="ruler" id="ruler"></div>
+     <div class="trk"><span class="tn">映像</span><div class="lane" id="lnV"></div></div>
+     <div class="trk"><span class="tn">テロップ</span><div class="lane" id="lnT"></div></div>
+     <div class="trk"><span class="tn">音</span><div class="lane" id="lnA"></div></div>
+     <span class="ph" id="ph"></span>
+    </div>
+   </div>
+   <p class="hint" style="margin:8px 0 0">ブロックを押すと選んで、その位置へ移動します。目盛りを押すとその時間へ移動します</p>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px"><h2 style="margin:0">テロップ一覧（全文添削）</h2><span id="passCount"></span></div>
+   <div id="telops"></div>
+  </div>
+ </section>
+
+ <!-- 予定表 -->
+ <section id="sched" hidden>
+  <div class="head"><div><h1>予定表</h1><p class="lead">ここに入れた予定から、開催日・回数・次回の告知が自動で入ります</p></div>
+   <button class="btn sec" id="csvBtn">まとめて貼り付ける</button></div>
+  <div class="card">
+   <div class="scroll"><table><thead><tr><th>開催日</th><th>イベント</th><th>回数</th><th>メモ</th><th></th></tr></thead><tbody id="schedBody"></tbody></table></div>
+   <div class="addrow">
+    <div class="f"><label for="sDate">開催日</label><input type="date" id="sDate"></div>
+    <div class="f"><label for="sEv">イベント（正式表記）</label><input id="sEv" list="evList" placeholder="例：倉敷ともつく"><datalist id="evList"></datalist></div>
+    <div class="f"><label for="sNo">回数</label><input id="sNo" inputmode="numeric" placeholder="例：116"></div>
+    <div class="f"><label for="sMemo">メモ</label><input id="sMemo" placeholder="例：クリスマスナイト"></div>
+    <button class="btn pri" id="sAdd">追加</button>
+   </div>
+   <button class="btn sec sm" id="undo" hidden style="margin-top:10px">消した予定を元に戻す</button>
+   <p class="hint" style="margin-top:10px">古い動画の日付は使いません。主催者の予定表と違うときは、ここを直してください</p>
+  </div>
+ </section>
+
+ <!-- 設定 -->
+ <section id="set" hidden>
+  <div class="head"><div><h1>設定</h1><p class="lead">ルールと素材はここで変えます。プログラムの中には書き込みません</p></div></div>
+  <div class="row">
+   <div class="card" style="flex:1 1 320px;min-width:0"><h2>イベント別テンプレート</h2>
+    <div class="scroll"><table><thead><tr><th>イベント</th><th>訴求</th><th>集合のテロップ</th></tr></thead><tbody>
+     <tr><td>岡山・倉敷ともつく</td><td>友達作り</td><td>＼繋がりのきっかけ／ ともつく！</td></tr>
+     <tr><td>せかつく</td><td>国際交流</td><td>＼岡山から世界へ／ せかつく！</td></tr>
+     <tr><td>烏龍会</td><td>ビジネス交流</td><td>繋がりのきっかけ 〇〇烏龍会</td></tr>
+     <tr><td>Smile</td><td>少人数交流</td><td>＼繋がりのきっかけ／ Keep Smile</td></tr>
+    </tbody></table></div></div>
+   <div class="card" style="flex:1 1 280px;min-width:0"><h2>禁止ワード</h2><div id="ban"></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><input id="banIn" aria-label="禁止ワードを追加" style="flex:1;min-width:0;padding:10px;border:1px solid #CFCBC6;border-radius:8px" placeholder="例：絶対"><button class="btn sec" id="banAdd">追加</button></div></div>
+   <div class="card" style="flex:1 1 280px;min-width:0"><h2>固定素材</h2>
+    <ul class="qa"><li><span>BGM</span><span>STEP.m4a（191秒）</span></li><li><span>申込み案内</span><span>booking-guide.mp4（2.6秒）</span></li><li><span>エンドカード</span><span>end-card.mp4（2.0秒）</span></li><li><span>過去テロップ</span><span>75本分</span></li></ul></div>
+  </div>
+ </section>
+
+ <!-- 履歴 -->
+ <section id="hist" hidden>
+  <div class="head"><div><h1>制作履歴</h1><p class="lead">使ったフックと演出を残して、次回の重複を防ぎます（数字は仮）</p></div></div>
+  <div class="card scroll"><table><thead><tr><th>制作日</th><th>イベント</th><th>種類</th><th>フック型</th><th>演出</th><th>手直し</th><th>検品</th></tr></thead><tbody id="histBody"></tbody></table></div>
+ </section>
+
+ <p class="note">これは画面の動きを確かめるための試作です。動画は作られません。素材の数や履歴は仮の値です。予定表と台本は、このブラウザの中だけに保存されます。</p>
+ </main>
+</div>
+
+<dialog id="scriptDlg" aria-labelledby="sdTitle">
+ <div class="dlg">
+  <h2 id="sdTitle" style="margin:0">台本を取り込む</h2>
+  <p class="hint" style="margin:0;line-height:1.7">1行＝テロップ1枚。全角スペースのところで改行します。.txtファイルを選ぶか、下に貼り付けてください。取り込むと全行を添削し直します</p>
+  <label class="btn sec sm" style="align-self:flex-start;cursor:pointer">.txtファイルを選ぶ<input type="file" id="scriptFile" accept=".txt,text/plain" hidden></label>
+  <textarea id="scriptText" rows="10" aria-label="台本"></textarea>
+  <span class="hint" id="scriptCount"></span>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn sec" id="sdCancel">やめる</button><button class="btn pri" id="sdOk">取り込む</button></div>
+ </div>
+</dialog>
+
+<dialog id="csvDlg" aria-labelledby="cdTitle">
+ <div class="dlg">
+  <h2 id="cdTitle" style="margin:0">予定をまとめて貼り付ける</h2>
+  <p class="hint" style="margin:0;line-height:1.7">1行に1件。「開催日,イベント,回数,メモ」の順。例：2026-12-12,岡山☆倉敷 合同ともつく,,クリスマスナイト</p>
+  <textarea id="csvText" rows="8" aria-label="予定の一覧"></textarea>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sec" id="cdCancel">やめる</button><button class="btn pri" id="cdOk">追加する</button></div>
+ </div>
+</dialog>
+<dialog id="rangeDlg" aria-labelledby="rgTitle">
+ <div class="dlg">
+  <h2 id="rgTitle" style="margin:0"></h2>
+  <video id="rgVid" controls playsinline muted style="width:100%;max-height:46vh;background:#1C1B1A;border-radius:10px"></video>
+  <p class="hint" id="rgNoVid" style="margin:0" hidden>この素材は試作ではプレビューできません。数字で範囲を決めてください</p>
+  <div class="nud"><span class="lb">ここから使う</span><span class="val" id="rgIn"></span><button data-rg="in:-10">−10f</button><button data-rg="in:-1">−1f</button><button data-rg="in:1">+1f</button><button data-rg="in:10">+10f</button><button data-rg="in:now">今の位置にする</button></div>
+  <div class="nud"><span class="lb">ここまで使う</span><span class="val" id="rgOut"></span><button data-rg="out:-10">−10f</button><button data-rg="out:-1">−1f</button><button data-rg="out:1">+1f</button><button data-rg="out:10">+10f</button><button data-rg="out:now">今の位置にする</button></div>
+  <p class="hint" id="rgLen" style="margin:0"></p>
+  <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><button class="btn sec" id="rgAll">全部使う（範囲を消す）</button><span style="display:flex;gap:8px"><button class="btn sec" id="rgCancel">やめる</button><button class="btn pri" id="rgOk">この範囲にする</button></span></div>
+ </div>
+</dialog>
+<dialog id="cloudDlg" aria-labelledby="clTitle">
+ <div class="dlg">
+  <h2 id="clTitle" style="margin:0"></h2>
+  <p class="hint" style="margin:0;line-height:1.7" id="clNote"></p>
+  <div id="clList" style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn sec" id="clCancel">やめる</button><button class="btn pri" id="clOk">選んだ素材を追加</button></div>
+ </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2800)}
+const store={get(k,d){try{const v=localStorage.getItem('tmk_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('tmk_'+k,JSON.stringify(v))}catch(e){}}};
+function go(id){$$('main>section').forEach(s=>s.hidden=s.id!==id);$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===id?'page':'false'));if(id!=='edit')pause();window.scrollTo(0,0)}
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));
+const WD='日月火水木金土';
+function fmtDate(iso){const d=new Date(iso+'T00:00:00');return `${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`}
+
+/* ===== 予定表 ===== */
+let sched=store.get('sched',[
+ {d:'2026-11-07',ev:'せかつく',no:'130',m:''},
+ {d:'2026-11-14',ev:'倉敷ともつく',no:'115',m:''},
+ {d:'2026-11-19',ev:'岡山大烏龍会',no:'',m:''},
+ {d:'2026-12-12',ev:'岡山☆倉敷 合同ともつく',no:'',m:'クリスマスナイト'}]);
+function sortSched(){sched.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);store.set('sched',sched)}
+function drawSched(){sortSched();
+ $('#schedBody').innerHTML=sched.map((s,i)=>`<tr><td>${esc(fmtDate(s.d))}<br><span class="hint">${esc(s.d.slice(0,4))}</span></td><td>${esc(s.ev)}</td><td>${s.no?'第'+esc(s.no)+'回':'―'}</td><td>${esc(s.m||'')}</td><td><button data-del="${i}" aria-label="${esc(s.ev)}の予定を消す">消す</button></td></tr>`).join('')||'<tr><td colspan="5" class="hint">予定がありません</td></tr>';
+ $$('[data-del]').forEach(b=>b.onclick=()=>{lastDel=sched.splice(+b.dataset.del,1)[0];drawSched();fillMake();$('#undo').hidden=false;toast(`${fmtDate(lastDel.d)} ${lastDel.ev} を消しました`)});
+ const evs=[...new Set(sched.map(s=>s.ev))];$('#evList').innerHTML=evs.map(e=>`<option value="${esc(e)}">`).join('');}
+let lastDel=null;
+$('#undo').onclick=()=>{if(lastDel){sched.push(lastDel);lastDel=null;drawSched();fillMake();toast('元に戻しました')}$('#undo').hidden=true};
+$('#sAdd').onclick=()=>{const d=$('#sDate').value,ev=$('#sEv').value.trim();if(!d||!ev){toast('開催日とイベントを入れてください');return}
+ sched.push({d,ev,no:$('#sNo').value.trim(),m:$('#sMemo').value.trim()});['#sDate','#sEv','#sNo','#sMemo'].forEach(s=>$(s).value='');drawSched();fillMake();toast(`${fmtDate(d)} ${ev} を追加しました`)};
+$('#csvBtn').onclick=()=>$('#csvDlg').showModal();$('#cdCancel').onclick=()=>$('#csvDlg').close();
+$('#cdOk').onclick=()=>{let n=0,bad=0;$('#csvText').value.split(/\r?\n/).forEach(l=>{if(!l.trim())return;const [d,ev,no,m]=l.split(/[,，\t]/).map(x=>(x||'').trim());
+ if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&ev){sched.push({d,ev,no,m});n++}else bad++});
+ drawSched();fillMake();$('#csvDlg').close();$('#csvText').value='';toast(`${n}件追加しました`+(bad?`（${bad}行は形が違うので飛ばしました）`:''))};
+
+/* ===== 制作 ===== */
+const appeal=ev=>/烏龍会/.test(ev)?'ビジネス交流（友達・商談成立とは断定しない）':/せかつく/.test(ev)?'国際交流・異文化交流':/玉野/.test(ev)?'地域交流・人の温かさ':/Smile/.test(ev)?'少人数交流':/岡大/.test(ev)?'岡山大学関係者の交流':/絆/.test(ev)?'深い仲間との繋がり・居場所':'友達作り・新しい繋がり';
+let curEv='倉敷ともつく',curDate='2026-11-14';
+function fillMake(){sortSched();const evs=[...new Set(sched.map(s=>s.ev))];if(!evs.includes(curEv))curEv=evs[0]||'';
+ $('#ev').innerHTML=evs.map(e=>`<option ${e===curEv?'selected':''}>${esc(e)}</option>`).join('');
+ $('#evHint').textContent=curEv?'訴求：'+appeal(curEv):'予定表に予定を入れてください';
+ const ds=sched.filter(s=>s.ev===curEv);if(!ds.some(s=>s.d===curDate))curDate=(ds[0]||{}).d||'';
+ $('#dt').innerHTML=ds.map(s=>`<option value="${s.d}" ${s.d===curDate?'selected':''}>${esc(fmtDate(s.d))}${s.no?' 第'+esc(s.no)+'回':''}</option>`).join('');
+ const cur=ds.find(s=>s.d===curDate);$('#dtHint').textContent=cur?'予定表と一致':'';$('#dtHint').className='hint ok';
+ const fam=e=>/烏龍会/.test(e)?'u':/せかつく/.test(e)?'s':/Smile/.test(e)?'m':/岡大/.test(e)?'o':/絆/.test(e)?'k':'t';
+ const next=sched.find(s=>s.d>curDate&&fam(s.ev)===fam(curEv));
+ if(next){$('#nx').value=`${next.ev} ${fmtDate(next.d)}`+(next.m?' '+next.m:'');$('#nxHint').textContent='予定表の同じ系列の次の予定から自動入力';$('#nxHint').className='hint ok'}
+ else{$('#nx').value='';$('#nxHint').textContent='次の予定が予定表にありません。告知なしにするか、予定表に入れてください';$('#nxHint').className='hint warn'}
+ updateTitle()}
+$('#ev').onchange=e=>{curEv=e.target.value;curDate='';fillMake()};
+$('#dt').onchange=e=>{curDate=e.target.value;fillMake()};
+let vType='d';
+$$('.seg button').forEach(b=>b.onclick=()=>{$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));vType=b.dataset.type;const y=vType==='y';
+ $('#typeHint').textContent=y?'15秒・本編6カット・テロップ3枚':'30〜35秒・本編18カット・テロップ9枚';$('#fxWrap').hidden=y;
+ $('#bgmHint').textContent=y?'STEPの63.6秒から15秒':'「繋がりのきっかけ」71.1秒を集合動画の頭へ';updateTitle()});
+/* ===== 素材 ===== */
+let mats=[],mid=0,mFilter='all';
+function addFiles(files,source){let n=0,skip=0,dup=0;
+ [...files].forEach(f=>{const kind=f.type.startsWith('video/')?'video':f.type.startsWith('image/')?'image':(/\.(mov|mp4|m4v)$/i.test(f.name)?'video':/\.(jpe?g|png|heic|webp)$/i.test(f.name)?'image':null);
+  if(!kind){skip++;return}
+  if(mats.some(m=>m.name===f.name&&m.size===f.size)){dup++;return}
+  const m={id:++mid,name:f.name,path:f.webkitRelativePath||f.name,kind,size:f.size,source,use:true,url:URL.createObjectURL(f)};mats.push(m);n++});
+ drawMats();autoAssign();toast(`${source}から${n}件追加`+(dup?`・同じファイル${dup}件は飛ばしました`:'')+(skip?`・動画と写真以外の${skip}件は無視`:''))}
+$('#inFolder').onchange=e=>{addFiles(e.target.files,'PCフォルダ');e.target.value=''};
+$('#inPhone').onchange=e=>{addFiles(e.target.files,'スマホ');e.target.value=''};
+/* クラウドは試作では仮のファイル一覧 */
+function cloudSample(src){const base=`${curDate.replace(/-/g,'.')} ${curEv}`;const v=['IMG_0401.MOV','IMG_0405.MOV','IMG_0412.MOV','IMG_0418.MOV','IMG_0423.MOV','IMG_0431.MOV（集合）'],p=['IMG_0440.JPG','IMG_0441.JPG','IMG_0447.JPG'];
+ return [...v.map(n=>({name:n,kind:'video'})),...p.map(n=>({name:n,kind:'image'}))].map(x=>({...x,path:`/${src==='Dropbox'?'Dropbox':'マイドライブ'}/ともつく素材/${base}/${x.name}`}))}
+let cloudSrc='',cloudKind='folder',cloudUrl='';
+function parseUrl(u){u=u.trim();if(!u)return null;
+ if(/drive\.google\.com\/drive\/(u\/\d+\/)?folders\/[\w-]+/.test(u))return{src:'Googleドライブ',kind:'folder'};
+ if(/drive\.google\.com\/(file\/d\/[\w-]+|open\?id=)/.test(u)||/docs\.google\.com\/uc\?/.test(u))return{src:'Googleドライブ',kind:'file'};
+ if(/dropbox\.com\/(scl\/fo\/|sh\/)/.test(u))return{src:'Dropbox',kind:'folder'};
+ if(/dropbox\.com\/(scl\/fi\/|s\/)/.test(u))return{src:'Dropbox',kind:'file'};
+ if(/photos\.app\.goo\.gl|photos\.google\.com\/share/.test(u))return{src:'Googleフォト',kind:'album'};
+ return{src:null}}
+function urlHint(){const r=parseUrl($('#urlIn').value),h=$('#urlHint');if(!r){h.className='hint';h.textContent='貼り付けると、ファイルかフォルダかを自動で見分けます';return r}
+ if(!r.src){h.className='hint warn';h.textContent='GoogleドライブかDropboxの共有URLではないようです';return r}
+ if(r.src==='Googleフォト'){h.className='hint warn';h.textContent='Googleフォトの共有アルバムは、今後対応する予定です';return r}
+ h.className='hint ok';h.textContent=`${r.src}の${r.kind==='folder'?'フォルダ':'ファイル'}です。「読み込む」を押してください`;return r}
+$('#urlIn').oninput=urlHint;
+$('#urlIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#urlAdd').click()}};
+function directUrl(u,r){try{const x=new URL(u.trim());
+ if(r.src==='Dropbox'){x.searchParams.delete('dl');x.searchParams.set('raw','1');return x.toString()}
+ const id=(u.match(/\/file\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/)||[])[1];return id?`https://drive.google.com/uc?export=download&id=${id}`:null}catch(e){return null}}
+function nameFromUrl(u){try{const seg=decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop()||'');return /\.\w{2,4}$/.test(seg)?seg:''}catch(e){return ''}}
+$('#urlAdd').onclick=()=>{const r=urlHint();if(!r||!r.src||r.src==='Googleフォト'){toast('読み込めるURLを貼ってください');return}
+ if(r.kind==='file'){const u=$('#urlIn').value.trim(),d=directUrl(u,r);let nm=nameFromUrl(u)||'（名前はプレビューで確認）';const kind=/\.(jpe?g|png|heic|webp)$/i.test(nm)?'image':'video';
+  if(mats.some(m=>m.path===u)){toast('同じURLはもう入っています');return}
+  const m={id:++mid,name:nm,path:u,kind,size:0,source:r.src,use:true,url:d};mats.push(m);$('#urlIn').value='';urlHint();drawMats();
+  toast(`${r.src}のファイルを読み込みます。サムネイルが出れば成功です`);return}
+ cloudSrc=r.src;cloudKind=r.kind;cloudUrl=$('#urlIn').value.trim();
+ $('#clTitle').textContent=`${cloudSrc}の${cloudKind==='folder'?'フォルダの中身':'ファイル'}`;
+ $('#clNote').textContent=`フォルダの中身の一覧は、${cloudSrc}の開発者登録（無料）をした本番のツールでないと読めません。今は仮の一覧です。ファイル1つずつのURLなら、今の試作でも読み込みを試せます`;
+ const list=cloudSample(cloudSrc).slice(0,cloudKind==='folder'?99:1);
+ $('#clList').innerHTML=list.map((x,i)=>`<label class="cl"><input type="checkbox" checked data-ci="${i}"><span>${x.kind==='video'?'動画':'写真'}</span><span style="overflow-wrap:anywhere">${esc(x.name)}</span></label>`).join('');
+ $('#cloudDlg').showModal()};
+$('#clCancel').onclick=()=>$('#cloudDlg').close();
+$('#clOk').onclick=()=>{const list=cloudSample(cloudSrc);let n=0;$$('#clList input:checked').forEach(c=>{const x=list[+c.dataset.ci];const path=cloudUrl+'#'+x.name;if(mats.some(m=>m.path===path))return;mats.push({id:++mid,name:x.name,path,kind:x.kind,size:0,source:cloudSrc,use:true,url:null,dur:x.kind==='video'?3+((x.name.length*7)%12):null,orient:'縦'});n++});
+ $('#cloudDlg').close();$('#urlIn').value='';urlHint();drawMats();toast(`${cloudSrc}から${n}件追加（仮）`)};
+function fmtSize(b){return b>=1e9?(b/1e9).toFixed(1)+'GB':b>=1e6?(b/1e6).toFixed(0)+'MB':b?Math.max(1,Math.round(b/1e3))+'KB':''}
+/* ===== 素材の使う範囲 ===== */
+const tcS=sec=>{const f=Math.round(sec*30),s=Math.floor(f/30);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}:${String(f%30).padStart(2,'0')}`};
+function mDur(m){return m.dur||0}
+function hasRange(m){return m.rin!=null&&(m.rin>0||m.rout<mDur(m)-0.001)}
+function rangeBox(m){const d=mDur(m);if(!d)return `<div class="rb"><button data-range="${m.id}">使う範囲を決める</button></div>`;
+ const a=m.rin??0,b=m.rout??d;return `<div class="rb"><span>${hasRange(m)?`使う範囲 ${tcS(a)}〜${tcS(b)}（${(b-a).toFixed(1)}秒）`:'全部使う'}</span><span class="bar2" aria-hidden="true"><i style="left:${a/d*100}%;width:${(b-a)/d*100}%"></i></span><button data-range="${m.id}">使う範囲を決める</button></div>`}
+let rgM=null,rgA=0,rgB=0;const rv=$('#rangeDlg video');
+function openRange(id){rgM=mats.find(x=>x.id===id);if(!rgM)return;if(!rgM.dur)rgM.dur=8;rgA=rgM.rin??0;rgB=rgM.rout??rgM.dur;
+ $('#rgTitle').textContent=`${rgM.name} の使う範囲`;if(rgM.url){rv.hidden=false;$('#rgNoVid').hidden=true;rv.src=rgM.url;rv.onloadedmetadata=()=>{if(rv.duration&&isFinite(rv.duration)){rgM.dur=rv.duration;if(rgM.rout==null)rgB=rv.duration}rv.currentTime=rgA;drawRange()}}else{rv.hidden=true;rv.removeAttribute('src');$('#rgNoVid').hidden=false}
+ drawRange();$('#rangeDlg').showModal()}
+function drawRange(){$('#rgIn').textContent=tcS(rgA);$('#rgOut').textContent=tcS(rgB);const L=rgB-rgA;$('#rgLen').textContent=`使う長さ ${L.toFixed(2)}秒（${Math.round(L*30)}フレーム）・素材全体 ${rgM.dur.toFixed(1)}秒`+(L<33/30?'。1カット（33フレーム）より短いので、このままだとカットに使えません':'');$('#rgLen').className=L<33/30?'hint warn':'hint'}
+$$('[data-rg]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.rg.split(':');const now=rv.hidden?null:rv.currentTime;
+ if(k==='in')rgA=v==='now'?(now??rgA):rgA+(+v)/30;else rgB=v==='now'?(now??rgB):rgB+(+v)/30;
+ rgA=Math.max(0,Math.min(rgA,rgM.dur));rgB=Math.max(0,Math.min(rgB,rgM.dur));if(rgB<=rgA){if(k==='in')rgA=Math.max(0,rgB-1/30);else rgB=Math.min(rgM.dur,rgA+1/30)}
+ if(!rv.hidden)rv.currentTime=k==='in'?rgA:rgB;drawRange()});
+$('#rgAll').onclick=()=>{rgA=0;rgB=rgM.dur;drawRange()};
+$('#rgCancel').onclick=()=>{rv.pause();$('#rangeDlg').close()};
+$('#rgOk').onclick=()=>{rv.pause();rgM.rin=rgA;rgM.rout=rgB;$('#rangeDlg').close();drawMats();if(typeof all==='function'){fitCuts();all()}toast(`${rgM.name}：${tcS(rgA)}〜${tcS(rgB)} を使います`)};
+function autoAssign(){if(typeof E==='undefined'||typeof buildFromMats!=='function')return;if(E.cuts.every(c=>c.src.startsWith('demo:'))&&mats.some(m=>m.use&&m.kind==='video'&&m.url)){buildFromMats();all()}}
+function rangeF(src){const m=src&&src.startsWith('m')?mats.find(x=>'m'+x.id===src):null;if(!m||!m.dur)return null;return [Math.round((m.rin??0)*30),Math.round((m.rout??m.dur)*30)]}
+function fitCuts(){if(typeof E==='undefined')return;E.cuts.forEach(c=>{const r=rangeF(c.src);if(!r)return;if(c.inF<r[0]||c.inF+c.len>r[1])c.inF=Math.max(r[0],Math.min(c.inF,r[1]-c.len))})}
+/* サムネイルは1本ずつ小さな静止画にして、動画の要素を並べない（スマホのメモリ対策） */
+let thumbBusy=false;
+function queueThumbs(){if(thumbBusy)return;const m=mats.find(x=>x.url&&!x.thumb&&!x.fail&&!x.noVideo&&!x.tried);if(!m)return;thumbBusy=true;m.tried=true;
+ const done=()=>{thumbBusy=false;clearTimeout(to);if(!m.thumb&&!m.fail&&!m.noVideo)m.nothumb=true;drawMats();setTimeout(queueThumbs,30)};
+ const shot=(el,w0,h0)=>{try{const w=160,h=Math.round(w*h0/w0)||284,c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(el,0,0,w,h);m.thumb=c.toDataURL('image/jpeg',0.7)}catch(e){}};
+ let to=setTimeout(()=>{if(!m.thumb&&!m.dur)m.fail=true;done()},12000);
+ if(m.kind==='image'){const im=new Image();im.onload=()=>{m.orient=im.naturalWidth>im.naturalHeight?'横':'縦';shot(im,im.naturalWidth,im.naturalHeight);im.onerror=null;im.onload=null;done()};im.onerror=()=>{m.fail=true;done()};im.src=m.url;return}
+ const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='metadata';
+ const clean=()=>{v.removeAttribute('src');try{v.load()}catch(e){}};
+ v.onloadedmetadata=()=>{if(isFinite(v.duration))m.dur=v.duration;if(!v.videoWidth){v.onerror=null;m.noVideo=true;clean();done();return}m.orient=v.videoWidth>v.videoHeight?'横':'縦';try{v.currentTime=Math.min(0.5,(v.duration||1)/2)}catch(e){clean();done()}};
+ v.onseeked=()=>{v.onseeked=null;v.onerror=null;shot(v,v.videoWidth,v.videoHeight);clean();done()};
+ v.onerror=()=>{m.fail=true;clean();done()};
+ v.src=m.url}
+function drawMats(){const vis=mats.filter(m=>mFilter==='all'||(mFilter==='off'?!m.use:m.kind===mFilter));
+ $('#mgrid').innerHTML=vis.length?vis.map(m=>`<div class="mc ${m.use?'':'off'}"><button class="mtog" data-m="${m.id}" aria-pressed="${m.use}" aria-label="${esc(m.name)} ${m.use?'使う':'使わない'}">
+  <div class="th">${m.thumb?`<img src="${m.thumb}" alt="">`:m.url?(m.fail||m.noVideo?'表示できません':m.nothumb?'サムネイルなし':'読み込み中…'):(m.kind==='video'?'動画（仮）':'写真（仮）')}<span class="kind">${m.kind==='video'?'動画'+(m.dur?' '+m.dur.toFixed(1)+'秒':''):'写真'}</span><span class="use">${m.use?'使う':'使わない'}</span></div>
+  <span class="meta"><span class="nm">${esc(m.name)}</span><span class="sm2">${esc(m.source)}${m.size?'・'+fmtSize(m.size):''}${m.orient?'・'+m.orient:''}</span>${m.orient==='横'?'<span class="wn">横長：縦に切り抜き</span>':''}${m.fail?'<span class="wn">読み込めませんでした</span>':''}${m.noVideo?'<span class="wn">映像の形式をこのブラウザで再生できません（iPhoneのHEVCの可能性）</span>':''}</span></button>${m.kind==='video'?rangeBox(m):''}</div>`).join(''):'<p class="hint">ここに素材が並びます。上の4つのどれかから追加してください</p>';
+ $$('.mtog').forEach(b=>b.onclick=()=>{const m=mats.find(x=>x.id===+b.dataset.m);m.use=!m.use;drawMats()});
+ $$('[data-range]').forEach(b=>b.onclick=()=>openRange(+b.dataset.range));
+ queueThumbs();
+ const u=mats.filter(m=>m.use),uv=u.filter(m=>m.kind==='video').length,ui=u.length-uv,srcs=[...new Set(mats.map(m=>m.source))];
+ $('#matSum').textContent=mats.length?`${mats.length}件中 ${u.length}件を使う（動画${uv}・写真${ui}）`:'';
+ $('#chips').innerHTML=mats.length?[`<span class="chip">使う 動画${uv}本・写真${ui}枚</span>`,...srcs.map(s=>`<span class="chip">${esc(s)}</span>`),uv<18&&vType==='d'?`<span class="chip w">本編は18カット必要（動画${uv}本）</span>`:'',ui<4?'<span class="chip w">写真の演出Aは写真4枚必要</span>':'',u.some(m=>m.orient==='横')?'<span class="chip w">横長あり → 縦に切り抜き</span>':''].join(''):'<span class="hint">まだ素材がありません</span>'}
+$$('#matFilter button').forEach(b=>b.onclick=()=>{mFilter=b.dataset.f;$$('#matFilter button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawMats()});
+function visMats(){return mats.filter(m=>mFilter==='all'||(mFilter==='off'?!m.use:m.kind===mFilter))}
+$('#useAll').onclick=()=>{visMats().forEach(m=>m.use=true);drawMats()};
+$('#useNone').onclick=()=>{visMats().forEach(m=>m.use=false);drawMats()};
+$('#matClear').onclick=()=>{mats.forEach(m=>m.url&&URL.revokeObjectURL(m.url));mats=[];drawMats();toast('素材の一覧を空にしました（元のファイルはそのまま）')};
+const stepNames=['素材を全件確認','カット候補を選ぶ（AI）','テロップ案を作る（AI）','テロップ全文添削（別のAI）','組み立て・BGM','確認用MP4','全体検品（別のAI）'];
+let stepAt=-1,timer;
+function drawSteps(){$('#steps').innerHTML=stepNames.map((n,i)=>{let name=n;if(i===2&&scriptLoaded)name='台本を取り込み済み（AIは使わない）';return `<li class="${i<stepAt?'done':i===stepAt?'now':''}"><span>${i+1} ${name}</span><b>${i<stepAt?'完了':i===stepAt?'作業中':'待ち'}</b></li>`}).join('');$('#barI').style.width=Math.max(0,stepAt)/stepNames.length*100+'%'}
+function advance(){stepAt++;drawSteps();
+ if(stepAt===4){$('#ask').hidden=false;toast('確認が必要な項目があります');return}
+ if(stepAt>=stepNames.length){$('#start').disabled=false;$('#start').textContent='制作を始める';buildFromMats();all();toast('確認用MP4ができました。編集・検品へ');setTimeout(()=>go('edit'),900);return}
+ timer=setTimeout(advance,650)}
+$('#start').onclick=()=>{if(!mats.some(m=>m.use)){toast('先に素材を追加して、使うものを選んでください');document.getElementById('matCard').scrollIntoView({behavior:'smooth'});return}
+ clearTimeout(timer);stepAt=-1;$('#ask').hidden=true;$('#start').disabled=true;$('#start').textContent='制作中…';advance()};
+$$('[data-shout]').forEach(b=>b.onclick=()=>{$('#ask').hidden=true;toast(b.textContent+'の掛け声を使います');timer=setTimeout(advance,500)});
+function updateTitle(){const s=sched.find(x=>x.d===curDate&&x.ev===curEv);$('#eTitle').textContent=`${s&&s.no?'第'+s.no+'回 ':''}${curEv} ${vType==='y'?'予告':'ダイジェスト'}`;$('#pBadge').textContent=`${s?fmtDate(s.d).replace(/（.）/,''):''} ${s&&s.no?'第'+s.no+'回 ':''}${curEv}`}
+
+/* ===== 編集データ（30fps・フレーム単位） ===== */
+const FPS=30;
+const STYLES=[
+ {id:'mag',name:'本文 マゼンタ',c:'#E6007E',o:'#fff'},{id:'cor',name:'本文 コーラル',c:'#FF505A',o:'#fff'},
+ {id:'blu',name:'本文 ブルー',c:'#1E50E6',o:'#fff'},{id:'ora',name:'本文 オレンジ',c:'#FF8C14',o:'#fff'},
+ {id:'emp',name:'強調 黄',c:'#FFE600',o:'#E6007E'},{id:'yok',name:'予告 白・黒フチ',c:'#fff',o:'#111'}];
+const PHRASES={
+ 'フック':['大人になってから 友達ってどう作る？','休日1人で過ごす日々に 満足してる？','一人は楽だけど ふと猛烈に寂しくない？','転勤して 友達0人の人必見！','社会人になって 友達減った人 これ見て','大人数が苦手な人 必見！！','ともつく 知らない人損してる！','友達って実は 探しに行ける','12年 毎月続く理由がある','待ってるだけじゃ 始まらない？！'],
+ '共感・不安':['職場と家の 往復だけの毎日…','安心して交流できる場って 意外と少ない','居場所が欲しかった','それが本音でした','大人数と話せる 勇気がない'],
+ '転換':['でもドアを 開けたら…','実は、、、','それが…','でもここなら','そんな人のために'],
+ '体験・安心':['乾杯した瞬間から もう友達（笑）','初参加なのに もう“仲間”みたいだった','はじめまして同士でも 気づけば笑ってる','ひとり参加でも 大丈夫','スタッフが自然に 会話を繋いで','気づけば 笑っている夜に','美味しい料理を囲みながら 驚くほど距離が縮まる','楽しい時間は一瞬'],
+ '締め・次回':['次回の開催を 絶対チェックして！','迷ってるならまずは 【保存】してね','来月は 合同開催！','２次会で もっと距離が縮まる']};
+let bans=store.get('bans',['アットホーム']);
+const DEMO_T=[
+ ['社会人になって　友達減った人 これ見て','mag','これ見て'],['職場と家の　往復だけの毎日…','cor',''],['乾杯した瞬間から　もう友達（笑）','blu','',['この2カットに乾杯が映っていません',['乾杯のカット（IMG_0412）に差し替える','文言を「はじめまして同士でも 気づけば笑ってる」に替える']]],
+ ['美味しい料理を囲みながら　驚くほど距離が縮まる','ora',''],['初参加なのに　もう“仲間”みたいだった','mag','仲間'],['スタッフが自然に　会話を繋いで','cor',''],['ひとり参加でも　大丈夫','blu','大丈夫'],['はじめまして同士でも　気づけば笑ってる','ora',''],['楽しい時間は一瞬','mag','']];
+const DEMO_SRC=['IMG_0401','IMG_0405','IMG_0409','IMG_0412','IMG_0415','IMG_0418','IMG_0420','IMG_0423','IMG_0426','IMG_0428','IMG_0431','IMG_0433','IMG_0436','IMG_0438','IMG_0440','IMG_0442','IMG_0445','IMG_0447'];
+let E; // 編集の状態（元に戻すの対象）
+function newEdit(){const cuts=[];for(let i=0;i<18;i++)cuts.push({src:'demo:'+DEMO_SRC[i],inF:30+((i*37)%90),len:i%2?32:33,x:0});
+ return {cuts,secs:[{k:'fx',n:'締め前の演出',len:69,fx:'B'},{k:'shout',n:'集合',len:126,shS:12,shE:84},{k:'next',n:'次回告知',len:90},{k:'book',n:'申込み案内',len:78},{k:'end',n:'エンドカード',len:60}],
+  telops:DEMO_T.map((x,i)=>mkT(x[0],x[1],x[2],i,9,x[3])),bgmAuto:true,bgmStart:0,duck:-12,ret:0.3,se:'なし'}}
+function mkT(text,style,emp,i,n,manual){const t={text:text.replace(/　/g,'\n'),style:style||STYLES[i%4].id,emp:emp||'',link:true,ca:Math.round(i*18/n),cb:Math.round((i+1)*18/n),sF:0,eF:0,y:960,size:108};if(manual)t.manual=manual;return t}
+E=newEdit();
+/* 位置計算 */
+function cutStarts(){let f=0;return E.cuts.map(c=>{const s=f;f+=c.len;return s})}
+function mainLen(){return E.cuts.reduce((a,c)=>a+c.len,0)}
+function secStarts(){let f=mainLen();return E.secs.map(s=>{const a=f;f+=s.len;return a})}
+function totalF(){return mainLen()+E.secs.reduce((a,s)=>a+s.len,0)}
+function telRange(t){if(t.link){const cs=cutStarts();const a=Math.min(t.ca,E.cuts.length-1),b=Math.min(Math.max(t.cb,a+1),E.cuts.length);return [cs[a]||0,(cs[b-1]||0)+(E.cuts[b-1]?E.cuts[b-1].len:0)]}return [t.sF,t.eF]}
+function relinkAll(){const n=E.telops.length;E.telops.forEach((t,i)=>{if(t.link){t.ca=Math.round(i*E.cuts.length/n);t.cb=Math.round((i+1)*E.cuts.length/n)}})}
+const tc=f=>{f=Math.max(0,Math.round(f));const s=Math.floor(f/FPS);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}:${String(f%FPS).padStart(2,'0')}`};
+/* 元に戻す */
+let undoS=[],redoS=[];
+function snap(){undoS.push(JSON.stringify(E));if(undoS.length>80)undoS.shift();redoS=[];btnUR()}
+function btnUR(){$('#undoBtn').disabled=!undoS.length;$('#redoBtn').disabled=!redoS.length}
+function undo(){if(!undoS.length)return;redoS.push(JSON.stringify(E));E=JSON.parse(undoS.pop());btnUR();all();toast('元に戻しました')}
+function redo(){if(!redoS.length)return;undoS.push(JSON.stringify(E));E=JSON.parse(redoS.pop());btnUR();all();toast('やり直しました')}
+$('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;
+
+/* ===== 添削 ===== */
+let sel={kind:'cut',i:0},telSel=0,scriptLoaded=false;
+function review(t){const r=[];const lines=t.text.split('\n');
+ if(/[、。]/.test(t.text))r.push('句読点（、。）が入っています');
+ bans.forEach(b=>{if(b&&t.text.includes(b))r.push(`禁止ワード「${b}」`)});
+ if(lines.length>2)r.push('3行以上あります');
+ lines.forEach((l,k)=>{if([...l].length>14)r.push(`${k+1}行目が${[...l].length}文字（目安14文字）`)});
+ if(!t.text.trim())r.push('空です');
+ if(t.y<220||t.y>1500)r.push('位置が安全範囲（Y220〜1500）の外です');
+ if(t.emp&&!t.text.replace(/\n/g,'').includes(t.emp.replace(/\s/g,'')))r.push(`黄色にする言葉「${t.emp}」が文言にありません`);
+ const [a,b]=telRange(t);if(b-a<30)r.push('表示が1秒未満です');
+ if(t.manual)r.push(t.manual[0]);
+ t.why=r;t.ok=!r.length;return t}
+function reviewAll(){E.telops.forEach(review);E.telops.forEach((t,i)=>{const n=E.telops[i+1];if(!n)return;const [,b]=telRange(t),[a2]=telRange(n);if(b>a2){t.why.push(`次のテロップと${b-a2}フレーム重なっています`);t.ok=false}})}
+
+/* ===== 描画 ===== */
+function all(){reviewAll();drawTL();drawTelops();drawInsp();drawLead();checkExport();render()}
+function drawLead(){const fx=E.secs.find(s=>s.k==='fx');$('#eLead').textContent=`${(totalF()/FPS).toFixed(1)}秒（${totalF()}フレーム）・本編${E.cuts.length}カット・演出${fx?fx.fx:'―'}・テロップ${E.telops.length}枚`}
+function drawTelops(){const n=E.telops.filter(x=>x.ok).length;$('#passCount').textContent=`${n} / ${E.telops.length} 合格`;$('#passCount').className=n===E.telops.length?'st-ok':'st-ng';
+ const warn=vType==='d'&&E.telops.length!==9?`<p class="hint warn" style="margin:4px 0">ダイジェストは9枚が基準です（今：${E.telops.length}枚）</p>`:'';
+ $('#telops').innerHTML=warn+E.telops.map((x,i)=>{const [a,b]=telRange(x);return `<div class="trow ${sel.kind==='tel'&&sel.i===i?'sel':''}" data-ti="${i}" role="button" tabindex="0"><span style="color:var(--mute)">${i+1}</span><span>${esc(x.text.replace(/\n/g,' '))}${x.ok?'':`<span class="why">${esc(x.why.join('／'))}</span>`}</span><span class="t">${tc(a)}<br>〜${tc(b)}</span><span class="${x.ok?'st-ok':'st-ng'}">${x.ok?'合格':'要修正'}</span></div>`}).join('');
+ $$('.trow').forEach(r=>{const go2=()=>selectItem('tel',+r.dataset.ti,true);r.onclick=go2;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go2()}}})}
+function srcName(c){if(c.src.startsWith('demo:'))return c.src.slice(5)+'（仮）';const m=mats.find(x=>'m'+x.id===c.src);return m?m.name:'（素材なし）'}
+function drawTL(){const z=+$('#zoom').value,tot=totalF(),W=tot/FPS*z;$('#tlin').style.width=(W+70)+'px';
+ let r='';for(let s=0;s<=tot/FPS;s++)r+=`<span style="left:${s*z}px">${s%5===0?s+'s':''}</span>`;$('#ruler').innerHTML=r;
+ const cs=cutStarts(),ss=secStarts(),col=['#C2006A','#A3005A'];
+ $('#lnV').innerHTML=E.cuts.map((c,i)=>`<button class="blk ${sel.kind==='cut'&&sel.i===i?'on':''}" data-k="cut" data-i="${i}" style="left:${cs[i]/FPS*z}px;width:${c.len/FPS*z}px;background:${col[i%2]}" title="カット${i+1} ${esc(srcName(c))} ${c.len}f">${i+1}</button>`).join('')+
+  E.secs.map((s,i)=>`<button class="blk ${sel.kind==='sec'&&sel.i===i?'on':''}" data-k="sec" data-i="${i}" style="left:${ss[i]/FPS*z}px;width:${s.len/FPS*z}px;background:${['#6A3FB5','#1E50E6','#8A4B00','#3A3632','#5E5A55'][i]}" title="${s.n} ${s.len}f">${s.k==='fx'?s.fx:s.n}</button>`).join('');
+ $('#lnT').innerHTML=E.telops.map((t,i)=>{const [a,b]=telRange(t);return `<button class="blk tb ${t.ok?'':'ng'} ${sel.kind==='tel'&&sel.i===i?'on':''}" data-k="tel" data-i="${i}" style="left:${a/FPS*z}px;width:${Math.max(4,(b-a)/FPS*z)}px" title="${esc(t.text)}">${esc(t.text.replace(/\n/g,' '))}</button>`}).join('')+
+  (()=>{const i=E.secs.findIndex(s=>s.k==='shout');if(i<0)return '';const s=E.secs[i],a=ss[i];return `<span class="blk fixed" style="left:${a/FPS*z}px;width:${s.len/FPS*z}px">＼繋がりのきっかけ／→イベント名！</span>`})();
+ const si=E.secs.findIndex(s=>s.k==='shout'),sa=si>=0?ss[si]:0,sh=E.secs[si]||{shS:0,shE:0,len:0};
+ $('#lnA').innerHTML=`<button class="blk aud ${sel.kind==='snd'?'on':''}" data-k="snd" data-i="0" style="left:0;width:${tot/FPS*z}px">BGM：STEP ${bgmStart().toFixed(2)}秒から</button>`+
+  (si>=0?`<button class="blk duck" data-k="snd" data-i="0" style="left:${(sa+sh.shS)/FPS*z}px;width:${(sh.shE-sh.shS)/FPS*z}px">掛け声 ${E.duck}dB</button>`:'');
+ $$('#tlin .blk[data-k]').forEach(b=>b.onclick=()=>selectItem(b.dataset.k,+b.dataset.i,true));
+ movePH()}
+$('#zoom').oninput=drawTL;
+$('#ruler').onclick=e=>{const z=+$('#zoom').value,x=e.clientX-$('#ruler').getBoundingClientRect().left;seekF(Math.round(x/z*FPS))};
+function movePH(){const z=+$('#zoom').value;$('#ph').style.left=(70+curF()/FPS*z)+'px'}
+function bgmStart(){if(!E.bgmAuto)return E.bgmStart;const ss=secStarts(),i=E.secs.findIndex(s=>s.k==='shout');return 71.1-(i>=0?ss[i]:0)/FPS}
+
+/* ===== 選択と修正パネル ===== */
+function tab(n){$$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===n));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==n)}
+$$('[data-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.tab);if(b.dataset.tab==='tel'){selectItem('tel',telSel,false)}else if(b.dataset.tab==='snd'){sel={kind:'snd',i:0};drawTL()}else if(sel.kind!=='cut'&&sel.kind!=='sec'){selectItem('cut',0,false)}});
+function selectItem(k,i,seek){sel={kind:k,i};if(k==='tel')telSel=i;tab(k==='tel'?'tel':k==='snd'?'snd':'cut');drawTL();drawTelops();drawInsp();
+ if(seek){if(k==='cut')seekF(cutStarts()[i]);else if(k==='sec')seekF(secStarts()[i]);else if(k==='tel')seekF(telRange(E.telops[i])[0])}}
+function drawInsp(){
+ if(sel.kind==='cut'||sel.kind==='sec'){const isCut=sel.kind==='cut';$('#cMain').hidden=!isCut;$('#cSec').hidden=isCut;
+  if(isCut){const c=E.cuts[sel.i];if(!c)return;$('#cTitle').textContent=`カット${sel.i+1}（本編）`;
+   const used=mats.filter(m=>m.use&&m.kind==='video');const opts=used.length?used.map(m=>[`m${m.id}`,m.name]):DEMO_SRC.map(n=>['demo:'+n,n+'（仮）']);
+   if(!opts.some(o=>o[0]===c.src))opts.unshift([c.src,srcName(c)]);
+   $('#cSrc').innerHTML=opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===c.src?'selected':''}>${esc(o[1])}</option>`).join('');
+   $('#cIn').textContent=tc(c.inF);{const r=rangeF(c.src);const h=$('#cRange');if(r){const ok=c.inF>=r[0]&&c.inF+c.len<=r[1];h.hidden=false;h.className=ok?'hint':'hint warn';h.textContent=`この素材の使う範囲：${tc(r[0])}〜${tc(r[1])}`+(ok?'':'　このカットは範囲からはみ出しています')}else h.hidden=true}$('#cLen').textContent=`${c.len}フレーム（${(c.len/FPS).toFixed(2)}秒）`;$('#cX').value=c.x;$('#cXv').textContent=`：${c.x>0?'右へ':c.x<0?'左へ':'中央'} ${Math.abs(c.x)}`}
+  else{const s=E.secs[sel.i];$('#cTitle').textContent=s.n;$('#fxRow').hidden=s.k!=='fx';$('#cFx').value=s.fx||'A';$('#sLen').textContent=`${s.len}フレーム（${(s.len/FPS).toFixed(2)}秒）`;
+   $('#sNote').textContent={fx:'基準は69フレーム（2.3秒）',shout:'基準は約126フレーム（4.2秒）。掛け声の位置は「音」タブで',next:'次回の告知文は制作画面で変えられます',book:'同梱の申込み案内（2.6秒）',end:'同梱のエンドカード（2.0秒）'}[s.k]}}
+ if(sel.kind==='tel'||!$('[data-pane="tel"]').hidden){const t=E.telops[telSel];if(t){const [a,b]=telRange(t);$('#pnTitle').textContent=`${telSel+1}枚目`;
+  if(document.activeElement!==$('#tText'))$('#tText').value=t.text.replace(/\n/g,'　');if(document.activeElement!==$('#tEmp'))$('#tEmp').value=t.emp;
+  $('#tS').textContent=tc(a);$('#tE').textContent=tc(b)+`（${b-a}f）`;$('#tLink').checked=t.link;
+  $('#tY').value=t.y;$('#tYv').textContent=`：${t.y}${t.y<220||t.y>1500?'（範囲外）':''}`;$('#tSize').value=t.size;$('#tSizev').textContent=`：${t.size}`;
+  $('#styles').innerHTML=STYLES.map(s=>`<button aria-pressed="${t.style===s.id}" data-st="${s.id}" style="color:${s.c};text-shadow:${shadow(s.o)}">${s.name}</button>`).join('');
+  $$('[data-st]').forEach(b=>b.onclick=()=>{snap();t.style=b.dataset.st;all()});
+  const f=$('#fix');if(t.manual){f.hidden=false;$('#fixMsg').textContent=`${t.manual[0]}。直し方を選んでください`;$('#fixOpts').innerHTML=t.manual[1].map((o,k)=>`<button data-k="${k}">${esc(o)}</button>`).join('');
+   $$('#fixOpts button').forEach(b=>b.onclick=()=>{snap();if(+b.dataset.k===1)t.text='はじめまして同士でも\n気づけば笑ってる';else{const c=E.cuts[t.ca];if(c)c.src='demo:IMG_0412'}delete t.manual;all();toast('直しました。添削し直して合格')})}else f.hidden=true}}
+ const sh=E.secs.find(s=>s.k==='shout');$('#aStart').textContent=`${bgmStart().toFixed(2)}秒${E.bgmAuto?'（自動）':''}`;
+ $('#aSync').textContent=`「繋がりのきっかけ」（曲の71.1秒）が動画の ${((71.1-bgmStart())).toFixed(2)}秒 に来ます。集合の頭は ${(secStarts()[E.secs.indexOf(sh)]/FPS).toFixed(2)}秒`;
+ $('#aDuck').value=E.duck;$('#aDuckv').textContent=`：${E.duck}dB`;$('#aRet').value=E.ret;$('#aRetv').textContent=`：${E.ret.toFixed(1)}秒`;
+ if(sh){$('#aShS').textContent=tc(sh.shS);$('#aShE').textContent=tc(sh.shE)}$('#aSe').value=E.se}
+function shadow(o){return `0 0 2px ${o},0 0 2px ${o},0 0 3px ${o},0 0 3px ${o}`}
+/* 微調整ボタン */
+$$('[data-n]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.n.split(':');const d=+v;snap();
+ if(k==='in'){const c=E.cuts[sel.i];const r=rangeF(c.src);c.inF=Math.max(r?r[0]:0,c.inF+d);if(r&&c.inF+c.len>r[1]){c.inF=Math.max(r[0],r[1]-c.len);toast('素材の使う範囲の終わりです')}seekF(cutStarts()[sel.i])}
+ else if(k==='len'){const c=E.cuts[sel.i];c.len=Math.max(6,c.len+d)}
+ else if(k==='slen'){const s=E.secs[sel.i];s.len=Math.max(15,s.len+d);if(s.k==='shout'){s.shE=Math.min(s.shE,s.len)}}
+ else if(k==='ts'||k==='te'){const t=E.telops[telSel];if(t.link){const [a,b2]=telRange(t);t.sF=a;t.eF=b2;t.link=false}if(k==='ts')t.sF=Math.max(0,Math.min(t.eF-1,t.sF+d));else t.eF=Math.max(t.sF+1,t.eF+d);seekF(k==='ts'?t.sF:t.eF-1)}
+ else if(k==='bgm'){E.bgmStart=bgmStart()+d/FPS;E.bgmAuto=false}
+ else if(k==='shs'||k==='she'){const s=E.secs.find(x=>x.k==='shout');if(k==='shs')s.shS=Math.max(0,Math.min(s.shE-1,s.shS+d));else s.shE=Math.min(s.len,Math.max(s.shS+1,s.shE+d))}
+ all()});
+$('#cStd').onclick=()=>{snap();const c=E.cuts[sel.i];c.len=sel.i%2?32:33;all()};
+$('#cSrc').onchange=e=>{snap();const c=E.cuts[sel.i];c.src=e.target.value;const r=rangeF(c.src);c.inF=r?r[0]:0;all()};
+$('#cX').onchange=e=>{snap();E.cuts[sel.i].x=+e.target.value;all()};$('#cX').oninput=e=>{$('#cXv').textContent=`：${e.target.value}`};
+function swapCut(a,b){if(b<0||b>=E.cuts.length)return;snap();[E.cuts[a],E.cuts[b]]=[E.cuts[b],E.cuts[a]];sel.i=b;all()}
+$('#cPrev').onclick=()=>swapCut(sel.i,sel.i-1);$('#cNext').onclick=()=>swapCut(sel.i,sel.i+1);
+$('#cDup').onclick=()=>{snap();E.cuts.splice(sel.i+1,0,{...E.cuts[sel.i]});relinkAll();sel.i++;all();toast('カットを複製しました')};
+$('#cDel').onclick=()=>{if(E.cuts.length<=1)return;snap();E.cuts.splice(sel.i,1);relinkAll();sel.i=Math.min(sel.i,E.cuts.length-1);all();toast('カットを消しました（元に戻せます）')};
+$('#cFx').onchange=e=>{snap();E.secs[sel.i].fx=e.target.value;all()};
+$('#aAuto').onclick=()=>{snap();E.bgmAuto=true;all()};
+$('#aDuck').onchange=e=>{snap();E.duck=+e.target.value;all()};$('#aDuck').oninput=e=>{$('#aDuckv').textContent=`：${e.target.value}dB`};
+$('#aRet').onchange=e=>{snap();E.ret=+e.target.value;all()};$('#aRet').oninput=e=>{$('#aRetv').textContent=`：${(+e.target.value).toFixed(1)}秒`};
+$('#aSe').onchange=e=>{snap();E.se=e.target.value;all()};
+$('#tLink').onchange=e=>{snap();const t=E.telops[telSel];if(e.target.checked){t.link=true}else{const [a,b]=telRange(t);t.sF=a;t.eF=b;t.link=false}all()};
+$('#tY').oninput=e=>{const t=E.telops[telSel];t.y=+e.target.value;$('#tYv').textContent=`：${t.y}`;render()};$('#tY').onchange=()=>{const t=E.telops[telSel],v=t.y;t.y=+$('#tY').dataset.prev||v;snap();t.y=v;$('#tY').dataset.prev=v;all()};
+$('#tY').onpointerdown=()=>{$('#tY').dataset.prev=E.telops[telSel].y};
+$('#tSize').oninput=e=>{const t=E.telops[telSel];t.size=+e.target.value;$('#tSizev').textContent=`：${t.size}`;render()};$('#tSize').onpointerdown=()=>{$('#tSize').dataset.prev=E.telops[telSel].size};
+$('#tSize').onchange=()=>{const t=E.telops[telSel],v=t.size;t.size=+$('#tSize').dataset.prev||v;snap();t.size=v;all()};
+$('#pCat').innerHTML=Object.keys(PHRASES).map(k=>`<option>${k}</option>`).join('');
+function fillPhrases(){$('#pPhrase').innerHTML=PHRASES[$('#pCat').value].map(p=>`<option>${esc(p)}</option>`).join('')}
+$('#pCat').onchange=fillPhrases;fillPhrases();
+$('#usePhrase').onclick=()=>{$('#tText').value=$('#pPhrase').value.replace(/ /g,'　');toast('文言を入れました。「文言を確定して添削」で確定します')};
+$('#saveT').onclick=()=>{snap();const t=E.telops[telSel];t.text=$('#tText').value.trim().replace(/　/g,'\n');t.emp=$('#tEmp').value.trim();delete t.manual;all();toast(t.ok?'添削し直して合格':'まだ直すところがあります')};
+$('#playT').onclick=()=>{const [a,b]=telRange(E.telops[telSel]);seekF(a);playUntil=b;play()};
+
+/* ===== 台本の取り込み ===== */
+$$('[data-openscript]').forEach(b=>b.onclick=()=>{$('#scriptDlg').showModal();countScript()});
+$('#sdCancel').onclick=()=>$('#scriptDlg').close();
+$('#scriptFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#scriptText').value=r.result;countScript()};r.readAsText(f,'utf-8')};
+$('#scriptText').oninput=countScript;
+function scriptLines(){return $('#scriptText').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean)}
+function countScript(){const n=scriptLines().length;$('#scriptCount').textContent=n?`${n}行 → テロップ${n}枚${vType==='d'&&n!==9?'（ダイジェストの基準は9枚）':''}`:'まだ何も入っていません'}
+$('#sdOk').onclick=()=>{const ls=scriptLines();if(!ls.length){toast('台本が空です');return}snap();
+ E.telops=ls.map((l,i)=>mkT(l,STYLES[i%4].id,'',i,ls.length));telSel=0;scriptLoaded=true;reviewAll();
+ $('#scriptState').textContent=`取り込み済み：${ls.length}行（${E.telops.filter(t=>t.ok).length}行が添削で合格）`;
+ $('#scriptDlg').close();drawSteps();selectItem('tel',0,true);all();toast(`台本${ls.length}行を取り込み、添削し直しました`)};
+function buildFromMats(){const vids=mats.filter(m=>m.use&&m.kind==='video');if(!vids.length)return;const used={};
+ E.cuts.forEach((c,i)=>{const m=vids[i%vids.length];c.src='m'+m.id;const r=rangeF(c.src);const k=used[m.id]=(used[m.id]??-1)+1;
+  if(r){const room=r[1]-r[0]-c.len;c.inF=room>0?r[0]+Math.round((k*c.len*1.5)%(room+1)):r[0]}else c.inF=0})}
+
+/* ===== 再生（フレーム単位） ===== */
+let fNow=0,playing=false,last=0,raf,hasVid=false,playUntil=null;const vid=$('#vid'),cv=$('#cutVid');
+function curF(){return hasVid?Math.round(vid.currentTime*FPS):Math.round(fNow)}
+function where(f){const cs=cutStarts(),ml=mainLen();if(f<ml){let i=cs.findIndex((s,k)=>f>=s&&f<s+E.cuts[k].len);return {kind:'cut',i,off:f-cs[i]}}const ss=secStarts();const i=ss.findIndex((s,k)=>f>=s&&f<s+E.secs[k].len);return {kind:'sec',i:i<0?E.secs.length-1:i,off:f-(ss[i]||0)}}
+let lastSrc='';cv.onerror=()=>{$('#pBg').hidden=false;cv.hidden=true;$('#pSecSub').textContent='この素材はこのブラウザで再生できません'};
+function render(){const f=Math.min(curF(),totalF()-1),tot=totalF();
+ $('#tm').textContent=`${tc(f)} / ${tc(tot)}`;movePH();
+ const w=where(f);
+ if(w.kind==='cut'){const c=E.cuts[w.i];$('#pSec').textContent=`カット${w.i+1}`;$('#pSecSub').textContent=`${srcName(c)}・使い始め${tc(c.inF)}・${c.len}f`;
+  const m=c.src.startsWith('m')?mats.find(x=>'m'+x.id===c.src):null;
+  if(!hasVid&&m&&m.url&&m.kind==='video'){cv.hidden=false;if(lastSrc!==m.url){cv.src=m.url;lastSrc=m.url}cv.style.objectPosition=`${50+c.x/2}% 50%`;const want=(c.inF+w.off)/FPS;if(!playing||Math.abs(cv.currentTime-want)>0.25){try{cv.currentTime=want}catch(e){}}if(playing&&cv.paused)cv.play().catch(()=>{})}else{cv.hidden=true;cv.pause()}}
+ else{cv.hidden=true;cv.pause();const s=E.secs[w.i];$('#pSec').textContent=s.k==='fx'?`締め前の演出 ${s.fx}`:s.n;
+  $('#pSecSub').textContent=s.k==='next'?($('#noNext').checked?'告知なし（この区間は省略）':$('#nx').value):s.k==='shout'?`掛け声 ${tc(s.shS)}〜${tc(s.shE)}・BGM ${E.duck}dB`:`${s.len}f`}
+ $('#pBg').hidden=hasVid||!cv.hidden;
+ $('#pBadge').hidden=!(w.kind==='cut'&&w.i===0);
+ let t=null,txt='',st=null,y=960,size=108,emp='';
+ const ti=E.telops.findIndex(x=>{const [a,b]=telRange(x);return f>=a&&f<b});
+ if(ti>=0){t=E.telops[ti]}else if(w.kind==='sec'&&E.secs[w.i].k==='fx'&&E.telops.length){t=E.telops[E.telops.length-1]}
+ if(t){txt=t.text;st=STYLES.find(s=>s.id===t.style);y=t.y;size=t.size;emp=t.emp;if(playing&&ti>=0&&ti!==telSel&&sel.kind==='tel'){telSel=ti;sel.i=ti;drawTelops();drawInsp()}}
+ else if(w.kind==='sec'&&E.secs[w.i].k==='shout'){const s=E.secs[w.i];txt=w.off<s.shS+(s.shE-s.shS)/2?'＼繋がりのきっかけ／':curEv+'！';st={c:'#1E50E6',o:'#fff'};y=w.off<s.shS+(s.shE-s.shS)/2?300:470;size=w.off<s.shS+(s.shE-s.shS)/2?104:150}
+ const el=$('#pTel'),H=$('#phone').clientHeight||480,sc=H/1920;
+ el.style.top=(y*sc)+'px';el.style.transform='translateY(-50%)';el.style.fontSize=(size*sc*0.9)+'px';
+ if(st){el.style.color=st.c;el.style.textShadow=shadow(st.o)}
+ if(emp&&txt.replace(/\n/g,'').includes(emp)){const i=txt.indexOf(emp);el.innerHTML=i>=0?esc(txt.slice(0,i))+`<span style="color:#FFE600;text-shadow:${shadow('#E6007E')}">${esc(emp)}</span>`+esc(txt.slice(i+emp.length)):esc(txt)}else el.textContent=txt;
+ $('#safe').hidden=!$('#showSafe').checked}
+function tick(ts){if(!playing)return;if(!hasVid){fNow+=(ts-last)/1000*FPS;last=ts;if(fNow>=totalF()-1){fNow=totalF()-1;pause()}}if(playUntil!==null&&curF()>=playUntil){pause();playUntil=null}render();raf=requestAnimationFrame(tick)}
+function play(){if(playing)return;if(!hasVid&&fNow>=totalF()-1)fNow=0;playing=true;last=performance.now();if(hasVid)vid.play();setIcons();raf=requestAnimationFrame(tick)}
+function pause(){playing=false;if(hasVid)vid.pause();cv.pause();cancelAnimationFrame(raf);setIcons();render()}
+function setIcons(){$('#icoPlay').hidden=playing;$('#icoPause').hidden=!playing;$('#playBtn').setAttribute('aria-label',playing?'一時停止':'再生');$('#bigPlay').hidden=playing}
+function seekF(f){f=Math.max(0,Math.min(totalF()-1,f));if(hasVid)vid.currentTime=f/FPS;else fNow=f;render()}
+$('#playBtn').onclick=()=>{playUntil=null;playing?pause():play()};$('#bigPlay').onclick=()=>{playUntil=null;play()};
+$('#stepB').onclick=()=>{pause();seekF(curF()-1)};$('#stepF').onclick=()=>{pause();seekF(curF()+1)};
+$('#showSafe').onchange=render;
+$('#vidFile').onchange=e=>{const f=e.target.files[0];if(!f)return;pause();vid.src=URL.createObjectURL(f);vid.hidden=false;hasVid=true;
+ $('#vidHint').textContent=`${f.name} を再生中。テロップは画面上に重ねて表示しています`;vid.onended=pause;vid.onloadedmetadata=()=>render()};
+$('#noNext').onchange=()=>render();
+document.addEventListener('keydown',e=>{if($('#edit').hidden)return;const tg=e.target.tagName;if(['INPUT','TEXTAREA','SELECT'].includes(tg)||document.querySelector('dialog[open]'))return;
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+ if(e.key===' '&&tg!=='BUTTON'){e.preventDefault();playUntil=null;playing?pause():play()}
+ else if(e.key==='ArrowLeft'){e.preventDefault();pause();seekF(curF()-(e.shiftKey?10:1))}
+ else if(e.key==='ArrowRight'){e.preventDefault();pause();seekF(curF()+(e.shiftKey?10:1))}});
+
+/* ===== 検品・書き出し ===== */
+const qa=[['解像度・30fps・音ズレ',1],['−14 LUFS・ピーク',1],['文言が過去テロップにある',1],['後ろ姿・顔切れ・ブレ',1],['同じ人が続かない',0],['テロップが顔・ボタンにかからない',1],['色の境目で縁が重ならない',1],['カットと同じフレームで切替',1],['集合の掛け声とテロップ',0],['日付・曜日・句読点なし',1]];
+function drawQA(){qa[7][1]=E.telops.every(t=>t.link)?1:qa[7][2]?1:0;
+ $('#qa').innerHTML=qa.map((q,i)=>`<li><span>${q[0]}</span>${q[1]?'<span class="st-ok">OK</span>':`<button data-q="${i}">確認する</button>`}</li>`).join('');
+ $$('#qa button').forEach(b=>b.onclick=()=>{const q=qa[+b.dataset.q];q[1]=1;q[2]=1;drawQA();checkExport();toast('見て確認しました')})}
+function checkExport(){drawQA_light();$('#export').disabled=!(E.telops.every(x=>x.ok)&&qa.every(q=>q[1]))}
+function drawQA_light(){const was=qa[7][1];qa[7][1]=E.telops.every(t=>t.link)||qa[7][2]?1:0;if(was!==qa[7][1])drawQA()}
+$('#export').onclick=()=>toast('本番MP4を書き出しました（試作なので実際には作られません）');
+$('#xml').onclick=()=>toast('Premiere用のXMLを書き出しました（試作）');
+function drawTelopsCompat(){all()}
+
+/* ===== 設定・履歴 ===== */
+function drawBan(){$('#ban').innerHTML=bans.map(b=>`<span class="tag">${esc(b)}</span>`).join('')}
+$('#banAdd').onclick=()=>{const v=$('#banIn').value.trim();if(!v)return;if(!bans.includes(v))bans.push(v);store.set('bans',bans);$('#banIn').value='';drawBan();all();toast(`「${v}」を禁止ワードに追加し、テロップを添削し直しました`)};
+const hist=[['11/16','倉敷ともつく 第115回','ダイジェスト','名指し','A','2か所','合格'],['11/10','岡山大烏龍会','予告','問いかけ','―','0か所','合格'],['11/03','せかつく','ダイジェスト','不安の言い当て','D','4か所','合格']];
+$('#histBody').innerHTML=hist.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+
+drawSched();fillMake();drawMats();drawSteps();drawBan();all();drawQA();selectItem('cut',0,false);
+</script>
+</body>
+</html>
