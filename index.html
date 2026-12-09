@@ -61,6 +61,8 @@ textarea{resize:vertical;line-height:1.6}
 .phone .bg b{font-size:15px;color:#fff}
 .phone .badge{position:absolute;left:12px;top:60px;background:#E6007E;color:#fff;font-weight:900;font-size:13px;padding:4px 10px;border-radius:4px}
 .phone .tel{position:absolute;left:8px;right:8px;top:210px;text-align:center;font-weight:900;font-size:23px;line-height:1.3;white-space:pre}
+.tw{position:relative;display:inline-block}.tw .ly{white-space:pre}.tw .ly+.ly{position:absolute}
+.styles .grp{flex:1 1 100%;font-size:12px;color:var(--sub);margin-top:4px}
 .phone .bigplay{position:absolute;left:50%;top:80%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .ctrl{display:flex;align-items:center;gap:8px}
 .ctrl button{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
@@ -179,6 +181,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
  <section id="make">
   <div class="head">
    <div><h1>新しく作る</h1><p class="lead">イベントと素材フォルダを選ぶだけ。日付と次回の告知は予定表から入ります</p></div>
+   <button class="btn sec" data-openproj>保存した編集データを開く</button>
    <button class="btn pri" id="start">制作を始める</button>
   </div>
   <div class="row">
@@ -200,9 +203,6 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
        <label class="srcb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>PCのフォルダごと</span><input type="file" id="inFolder" webkitdirectory directory multiple hidden></label>
        <label class="srcb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><span>スマホの写真・動画</span><input type="file" id="inPhone" accept="image/*,video/*" multiple hidden></label>
       </div>
-      <div class="urlrow"><label for="urlIn" class="lb" style="flex:1 1 100%">GoogleドライブかDropboxのURL（ファイルでもフォルダでも）</label>
-       <input id="urlIn" inputmode="url" placeholder="https://drive.google.com/… または https://www.dropbox.com/…" style="flex:1 1 260px;min-width:0"><button class="btn sec" id="urlAdd">読み込む</button></div>
-      <span class="hint" id="urlHint">貼り付けると、ファイルかフォルダかを自動で見分けます</span>
       <div class="chips" id="chips"><span class="hint">まだ素材がありません</span></div></div>
      <div class="f w2"><span class="lb">台本（なくても作れます）</span>
       <div class="drop"><div style="flex:1 1 240px;min-width:0;font-size:14px" id="scriptState">取り込んでいません。AIが過去テロップから作ります</div><button class="btn sec" data-openscript>台本を取り込む</button></div></div>
@@ -215,6 +215,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" data-shout="1">1回目（0:48）</button><button class="btn sec" data-shout="2">2回目（0:51）</button></div></div>
    </div>
   </div>
+ <div class="alert" id="resume" hidden style="margin-top:20px"><h2>前回の作業が残っています</h2><p id="resumeTxt"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="resumeOk">続きから開く</button><button class="btn sec" id="resumeNo">新しく始める</button></div></div>
  <div class="card" id="matCard" style="margin-top:20px">
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px">
    <h2 style="margin:0">素材を選ぶ</h2><span class="hint" id="matSum"></span></div>
@@ -233,9 +234,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div class="head">
    <div><h1 id="eTitle"></h1><p class="lead" id="eLead"></p></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn sec sm" id="undoBtn" disabled>元に戻す</button><button class="btn sec sm" id="redoBtn" disabled>やり直す</button>
+    <button class="btn sec sm" id="saveProj">保存（編集データ）</button><button class="btn sec sm" data-openproj>開く</button><button class="btn sec sm" id="undoBtn" disabled>元に戻す</button><button class="btn sec sm" id="redoBtn" disabled>やり直す</button>
     <button class="btn sec sm" data-openscript>台本を取り込む</button><button class="btn sec sm" id="xml">Premiereで開く（XML）</button><button class="btn pri" id="export" disabled>本番MP4を書き出す</button></div>
   </div>
+  <div class="alert" id="missing" hidden style="margin-bottom:16px"><h2>素材がつながっていません</h2><p id="missingTxt"></p><button class="btn pri" id="relink">素材フォルダを選ぶ</button></div>
   <div class="row">
    <div class="pv">
     <div class="phone" aria-label="プレビュー" id="phone">
@@ -255,6 +257,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     </div>
     <label class="hint" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="showSafe"> 文字の安全範囲を表示（Y220〜1500・右下のボタン列）</label>
     <label class="btn sec sm" style="text-align:center;display:block;cursor:pointer">確認用MP4を開いて重ねて見る<input type="file" id="vidFile" accept="video/*" hidden></label>
+    <input type="file" id="projFile" accept=".json,application/json" hidden>
     <span class="hint" id="vidHint">キー操作：スペース＝再生／←→＝1フレーム（Shiftで10フレーム）／⌘Z＝元に戻す</span>
    </div>
 
@@ -414,14 +417,6 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><button class="btn sec" id="rgAll">全部使う（範囲を消す）</button><span style="display:flex;gap:8px"><button class="btn sec" id="rgCancel">やめる</button><button class="btn pri" id="rgOk">この範囲にする</button></span></div>
  </div>
 </dialog>
-<dialog id="cloudDlg" aria-labelledby="clTitle">
- <div class="dlg">
-  <h2 id="clTitle" style="margin:0"></h2>
-  <p class="hint" style="margin:0;line-height:1.7" id="clNote"></p>
-  <div id="clList" style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto"></div>
-  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn sec" id="clCancel">やめる</button><button class="btn pri" id="clOk">選んだ素材を追加</button></div>
- </div>
-</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -568,44 +563,9 @@ function addFiles(files,source){let n=0,skip=0,dup=0;
   if(!kind){skip++;return}
   if(mats.some(m=>m.name===f.name&&m.size===f.size)){dup++;return}
   const m={id:++mid,name:f.name,path:f.webkitRelativePath||f.name,kind,size:f.size,source,use:true,url:URL.createObjectURL(f)};mats.push(m);n++});
- drawMats();autoAssign();toast(`${source}から${n}件追加`+(dup?`・同じファイル${dup}件は飛ばしました`:'')+(skip?`・動画と写真以外の${skip}件は無視`:''))}
+ drawMats();if(relinkMats())all();autoAssign();toast(`${source}から${n}件追加`+(dup?`・同じファイル${dup}件は飛ばしました`:'')+(skip?`・動画と写真以外の${skip}件は無視`:''))}
 $('#inFolder').onchange=e=>{addFiles(e.target.files,'PCフォルダ');e.target.value=''};
 $('#inPhone').onchange=e=>{addFiles(e.target.files,'スマホ');e.target.value=''};
-/* クラウドは試作では仮のファイル一覧 */
-function cloudSample(src){const base=`${curDate.replace(/-/g,'.')} ${curEv}`;const v=['IMG_0401.MOV','IMG_0405.MOV','IMG_0412.MOV','IMG_0418.MOV','IMG_0423.MOV','IMG_0431.MOV（集合）'],p=['IMG_0440.JPG','IMG_0441.JPG','IMG_0447.JPG'];
- return [...v.map(n=>({name:n,kind:'video'})),...p.map(n=>({name:n,kind:'image'}))].map(x=>({...x,path:`/${src==='Dropbox'?'Dropbox':'マイドライブ'}/ともつく素材/${base}/${x.name}`}))}
-let cloudSrc='',cloudKind='folder',cloudUrl='';
-function parseUrl(u){u=u.trim();if(!u)return null;
- if(/drive\.google\.com\/drive\/(u\/\d+\/)?folders\/[\w-]+/.test(u))return{src:'Googleドライブ',kind:'folder'};
- if(/drive\.google\.com\/(file\/d\/[\w-]+|open\?id=)/.test(u)||/docs\.google\.com\/uc\?/.test(u))return{src:'Googleドライブ',kind:'file'};
- if(/dropbox\.com\/(scl\/fo\/|sh\/)/.test(u))return{src:'Dropbox',kind:'folder'};
- if(/dropbox\.com\/(scl\/fi\/|s\/)/.test(u))return{src:'Dropbox',kind:'file'};
- if(/photos\.app\.goo\.gl|photos\.google\.com\/share/.test(u))return{src:'Googleフォト',kind:'album'};
- return{src:null}}
-function urlHint(){const r=parseUrl($('#urlIn').value),h=$('#urlHint');if(!r){h.className='hint';h.textContent='貼り付けると、ファイルかフォルダかを自動で見分けます';return r}
- if(!r.src){h.className='hint warn';h.textContent='GoogleドライブかDropboxの共有URLではないようです';return r}
- if(r.src==='Googleフォト'){h.className='hint warn';h.textContent='Googleフォトの共有アルバムは、今後対応する予定です';return r}
- h.className='hint ok';h.textContent=`${r.src}の${r.kind==='folder'?'フォルダ':'ファイル'}です。「読み込む」を押してください`;return r}
-$('#urlIn').oninput=urlHint;
-$('#urlIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#urlAdd').click()}};
-function directUrl(u,r){try{const x=new URL(u.trim());
- if(r.src==='Dropbox'){x.searchParams.delete('dl');x.searchParams.set('raw','1');return x.toString()}
- const id=(u.match(/\/file\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/)||[])[1];return id?`https://drive.google.com/uc?export=download&id=${id}`:null}catch(e){return null}}
-function nameFromUrl(u){try{const seg=decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop()||'');return /\.\w{2,4}$/.test(seg)?seg:''}catch(e){return ''}}
-$('#urlAdd').onclick=()=>{const r=urlHint();if(!r||!r.src||r.src==='Googleフォト'){toast('読み込めるURLを貼ってください');return}
- if(r.kind==='file'){const u=$('#urlIn').value.trim(),d=directUrl(u,r);let nm=nameFromUrl(u)||'（名前はプレビューで確認）';const kind=/\.(jpe?g|png|heic|webp)$/i.test(nm)?'image':'video';
-  if(mats.some(m=>m.path===u)){toast('同じURLはもう入っています');return}
-  const m={id:++mid,name:nm,path:u,kind,size:0,source:r.src,use:true,url:d};mats.push(m);$('#urlIn').value='';urlHint();drawMats();
-  toast(`${r.src}のファイルを読み込みます。サムネイルが出れば成功です`);return}
- cloudSrc=r.src;cloudKind=r.kind;cloudUrl=$('#urlIn').value.trim();
- $('#clTitle').textContent=`${cloudSrc}の${cloudKind==='folder'?'フォルダの中身':'ファイル'}`;
- $('#clNote').textContent=`フォルダの中身の一覧は、${cloudSrc}の開発者登録（無料）をした本番のツールでないと読めません。今は仮の一覧です。ファイル1つずつのURLなら、今の試作でも読み込みを試せます`;
- const list=cloudSample(cloudSrc).slice(0,cloudKind==='folder'?99:1);
- $('#clList').innerHTML=list.map((x,i)=>`<label class="cl"><input type="checkbox" checked data-ci="${i}"><span>${x.kind==='video'?'動画':'写真'}</span><span style="overflow-wrap:anywhere">${esc(x.name)}</span></label>`).join('');
- $('#cloudDlg').showModal()};
-$('#clCancel').onclick=()=>$('#cloudDlg').close();
-$('#clOk').onclick=()=>{const list=cloudSample(cloudSrc);let n=0;$$('#clList input:checked').forEach(c=>{const x=list[+c.dataset.ci];const path=cloudUrl+'#'+x.name;if(mats.some(m=>m.path===path))return;mats.push({id:++mid,name:x.name,path,kind:x.kind,size:0,source:cloudSrc,use:true,url:null,dur:x.kind==='video'?3+((x.name.length*7)%12):null,orient:'縦'});n++});
- $('#cloudDlg').close();$('#urlIn').value='';urlHint();drawMats();toast(`${cloudSrc}から${n}件追加（仮）`)};
 function fmtSize(b){return b>=1e9?(b/1e9).toFixed(1)+'GB':b>=1e6?(b/1e6).toFixed(0)+'MB':b?Math.max(1,Math.round(b/1e3))+'KB':''}
 /* ===== 素材の使う範囲 ===== */
 const tcS=sec=>{const f=Math.round(sec*30),s=Math.floor(f/30);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}:${String(f%30).padStart(2,'0')}`};
@@ -644,7 +604,7 @@ function queueThumbs(){if(thumbBusy)return;const m=mats.find(x=>x.url&&!x.thumb&
 function drawMats(){const vis=mats.filter(m=>mFilter==='all'||(mFilter==='off'?!m.use:m.kind===mFilter));
  $('#mgrid').innerHTML=vis.length?vis.map(m=>`<div class="mc ${m.use?'':'off'}"><button class="mtog" data-m="${m.id}" aria-pressed="${m.use}" aria-label="${esc(m.name)} ${m.use?'使う':'使わない'}">
   <div class="th">${m.thumb?`<img src="${m.thumb}" alt="">`:m.url?(m.fail||m.noVideo?'表示できません':m.nothumb?'サムネイルなし':'読み込み中…'):(m.kind==='video'?'動画（仮）':'写真（仮）')}<span class="kind">${m.kind==='video'?'動画'+(m.dur?' '+m.dur.toFixed(1)+'秒':''):'写真'}</span><span class="use">${m.use?'使う':'使わない'}</span></div>
-  <span class="meta"><span class="nm">${esc(m.name)}</span><span class="sm2">${esc(m.source)}${m.size?'・'+fmtSize(m.size):''}${m.orient?'・'+m.orient:''}</span>${m.orient==='横'?'<span class="wn">横長：縦に切り抜き</span>':''}${m.fail?'<span class="wn">読み込めませんでした</span>':''}${m.noVideo?'<span class="wn">映像の形式をこのブラウザで再生できません（iPhoneのHEVCの可能性）</span>':''}</span></button>${m.kind==='video'?rangeBox(m):''}</div>`).join(''):'<p class="hint">ここに素材が並びます。上の4つのどれかから追加してください</p>';
+  <span class="meta"><span class="nm">${esc(m.name)}</span><span class="sm2">${esc(m.source)}${m.size?'・'+fmtSize(m.size):''}${m.orient?'・'+m.orient:''}</span>${m.orient==='横'?'<span class="wn">横長：縦に切り抜き</span>':''}${m.fail?'<span class="wn">読み込めませんでした</span>':''}${m.noVideo?'<span class="wn">映像の形式をこのブラウザで再生できません（iPhoneのHEVCの可能性）</span>':''}</span></button>${m.kind==='video'?rangeBox(m):''}</div>`).join(''):'<p class="hint">ここに素材が並びます。上の「PCのフォルダごと」か「スマホの写真・動画」から追加してください</p>';
  $$('.mtog').forEach(b=>b.onclick=()=>{const m=mats.find(x=>x.id===+b.dataset.m);m.use=!m.use;drawMats()});
  $$('[data-range]').forEach(b=>b.onclick=()=>openRange(+b.dataset.range));
  queueThumbs();
@@ -673,7 +633,27 @@ const FPS=30;
 const STYLES=[
  {id:'mag',name:'本文 マゼンタ',c:'#E6007E',o:'#fff'},{id:'cor',name:'本文 コーラル',c:'#FF505A',o:'#fff'},
  {id:'blu',name:'本文 ブルー',c:'#1E50E6',o:'#fff'},{id:'ora',name:'本文 オレンジ',c:'#FF8C14',o:'#fff'},
- {id:'emp',name:'強調 黄',c:'#FFE600',o:'#E6007E'},{id:'yok',name:'予告 白・黒フチ',c:'#fff',o:'#111'}];
+ {id:'emp',name:'強調 黄',c:'#FFE600',o:'#E6007E'},{id:'yok',name:'予告 白・黒フチ',c:'#fff',o:'#111'},
+ /* KAZARU（素材/テロップ）の9フォルダから1つずつ。色はファイルから読み取り、縁の太さは目安。フォントはどの端末でも同じに見えるNoto Sans JP Blackに統一 */
+ {id:'k1',set:'KAZARU',name:'シンプル字幕 白黒',c:'#fff',o:'#202126',L:{strokes:[['#202126',8]],fill:['#ffffff','#f7f8fa']}},
+ {id:'k2',set:'KAZARU',name:'帯 紺',c:'#fff',o:'#18273c',L:{band:'#18273c',fill:['#ffffff','#f7f8fa']}},
+ {id:'k3',set:'KAZARU',name:'白・黄 一重縁',c:'#ffe65a',o:'#252218',L:{strokes:[['#252218',9]],fill:['#fffad0','#ffe65a','#f5bf24']}},
+ {id:'k4',set:'KAZARU',name:'赤 白黒二重縁',c:'#f34b43',o:'#fff',L:{strokes:[['#ffffff',6],['#4d1b20',5]],fill:['#ffe7e3','#f34b43','#d82c2f']}},
+ {id:'k5',set:'KAZARU',name:'ポップ マゼンタ',c:'#ff44bc',o:'#252032',L:{strokes:[['#252032',5],['#ffffff',5],['#ff44bc',4]],fill:['#ffffff','#ffe3fd'],shadow:'#8446ff'}},
+ {id:'k6',set:'KAZARU',name:'3色グラデ マゼンタ',c:'#ff44bc',o:'#fff',L:{strokes:[['#252032',5],['#ffffff',6]],fill:['#ffe3fd','#ff44bc','#8446ff']}},
+ {id:'k7',set:'KAZARU',name:'金 金属グラデ',c:'#ddbe6d',o:'#4f3e20',L:{strokes:[['#4f3e20',8]],fill:['#fff4c9','#ddbe6d','#a88432','#fff4c9']}},
+ {id:'k8',set:'KAZARU',name:'クローム マゼンタ',c:'#ff44bc',o:'#252032',L:{strokes:[['#252032',6],['#ffffff',5]],fill:['#ffe3fd 0%','#ffffff 38%','#ff44bc 50%','#60445b 53%','#ffe3fd 62%','#8446ff 100%']}},
+ {id:'k9',set:'KAZARU',name:'ネオン マゼンタ',c:'#fff',o:'#ff44bc',L:{strokes:[['#ff44bc',6]],fill:['#ffffff','#ffe3fd'],glow:['#ff44bc','#8446ff']}}];
+/* 重ねて描くテロップ（縁を外から順に重ね、一番上に文字の色やグラデーション） */
+function layeredTel(txt,emp,st,sc){const L=st.L,ws=L.strokes||[];const tot=ws.reduce((a,x)=>a+x[1],0);
+ let body=esc(txt),top=esc(txt);
+ if(emp&&txt.includes(emp)){const i=txt.indexOf(emp);top=esc(txt.slice(0,i))+`<span style="-webkit-text-fill-color:#FFE600;color:#FFE600">${esc(emp)}</span>`+esc(txt.slice(i+emp.length))}
+ const pad=L.band?`${0.12}em ${0.45}em`:'0';let rem=tot,out='';
+ ws.forEach(([c,w])=>{out+=`<div class="ly" style="inset:${pad};-webkit-text-stroke:${(2*rem*sc).toFixed(2)}px ${c};color:${c}">${body}</div>`;rem-=w});
+ const g=L.fill.length>1?`linear-gradient(180deg,${L.fill.join(',')})`:L.fill[0];
+ out+=`<div class="ly" style="inset:${pad};background:${g};-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent">${top}</div>`;
+ const f=[];if(L.glow)f.push(`drop-shadow(0 0 ${(10*sc).toFixed(1)}px ${L.glow[0]})`,`drop-shadow(0 0 ${(22*sc).toFixed(1)}px ${L.glow[1]})`);if(L.shadow)f.push(`drop-shadow(${(6*sc).toFixed(1)}px ${(6*sc).toFixed(1)}px 0 ${L.shadow})`);
+ return `<div class="tw" style="padding:${pad};${L.band?`background:${L.band};border-radius:${(8*sc).toFixed(1)}px;`:''}${f.length?`filter:${f.join(' ')};`:''}">${out}</div>`}
 const PHRASES={
  'フック':['大人になってから 友達ってどう作る？','休日1人で過ごす日々に 満足してる？','一人は楽だけど ふと猛烈に寂しくない？','転勤して 友達0人の人必見！','社会人になって 友達減った人 これ見て','大人数が苦手な人 必見！！','ともつく 知らない人損してる！','友達って実は 探しに行ける','12年 毎月続く理由がある','待ってるだけじゃ 始まらない？！'],
  '共感・不安':['職場と家の 往復だけの毎日…','安心して交流できる場って 意外と少ない','居場所が欲しかった','それが本音でした','大人数と話せる 勇気がない'],
@@ -740,13 +720,13 @@ function review(t){const r=[];const lines=t.text.split('\n');
 function reviewAll(){E.telops.forEach(review);E.telops.forEach((t,i)=>{const n=E.telops[i+1];if(!n)return;const [,b]=telRange(t),[a2]=telRange(n);if(b>a2){t.why.push(`次のテロップと${b-a2}フレーム重なっています`);t.ok=false}})}
 
 /* ===== 描画 ===== */
-function all(){reviewAll();drawTL();drawTelops();drawInsp();drawLead();checkExport();render()}
+function all(){reviewAll();drawTL();drawTelops();drawInsp();drawLead();checkExport();render();autoSave();drawMissing()}
 function drawLead(){const fx=E.secs.find(s=>s.k==='fx');$('#eLead').textContent=`${(totalF()/FPS).toFixed(1)}秒（${totalF()}フレーム）・本編${E.cuts.length}カット・演出${fx?fx.fx:'―'}・テロップ${E.telops.length}枚`}
 function drawTelops(){const n=E.telops.filter(x=>x.ok).length;$('#passCount').textContent=`${n} / ${E.telops.length} 合格`;$('#passCount').className=n===E.telops.length?'st-ok':'st-ng';
  const warn=vType==='d'&&E.telops.length!==9?`<p class="hint warn" style="margin:4px 0">ダイジェストは9枚が基準です（今：${E.telops.length}枚）</p>`:'';
  $('#telops').innerHTML=warn+E.telops.map((x,i)=>{const [a,b]=telRange(x);return `<div class="trow ${sel.kind==='tel'&&sel.i===i?'sel':''}" data-ti="${i}" role="button" tabindex="0"><span style="color:var(--mute)">${i+1}</span><span>${esc(x.text.replace(/\n/g,' '))}${x.ok?'':`<span class="why">${esc(x.why.join('／'))}</span>`}</span><span class="t">${tc(a)}<br>〜${tc(b)}</span><span class="${x.ok?'st-ok':'st-ng'}">${x.ok?'合格':'要修正'}</span></div>`}).join('');
  $$('.trow').forEach(r=>{const go2=()=>selectItem('tel',+r.dataset.ti,true);r.onclick=go2;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go2()}}})}
-function srcName(c){if(c.src.startsWith('demo:'))return c.src.slice(5)+'（仮）';const m=mats.find(x=>'m'+x.id===c.src);return m?m.name:'（素材なし）'}
+function srcName(c){if(c.src.startsWith('demo:'))return c.src.slice(5)+'（仮）';if(c.src.startsWith('missing:'))return c.src.slice(8)+'（素材なし）';const m=mats.find(x=>'m'+x.id===c.src);return m?m.name:'（素材なし）'}
 function drawTL(){const z=+$('#zoom').value,tot=totalF(),W=tot/FPS*z;$('#tlin').style.width=(W+70)+'px';
  let r='';for(let s=0;s<=tot/FPS;s++)r+=`<span style="left:${s*z}px">${s%5===0?s+'s':''}</span>`;$('#ruler').innerHTML=r;
  const cs=cutStarts(),ss=secStarts(),col=['#C2006A','#A3005A'];
@@ -782,7 +762,7 @@ function drawInsp(){
   if(document.activeElement!==$('#tText'))$('#tText').value=t.text.replace(/\n/g,'　');if(document.activeElement!==$('#tEmp'))$('#tEmp').value=t.emp;
   $('#tS').textContent=tc(a);$('#tE').textContent=tc(b)+`（${b-a}f）`;$('#tLink').checked=t.link;
   $('#tY').value=t.y;$('#tYv').textContent=`：${t.y}${t.y<220||t.y>1500?'（範囲外）':''}`;$('#tSize').value=t.size;{const fs=fitSize(t.text,t.size);$('#tSizev').textContent=`：${t.size}`+(fs<t.size?`（1行が長いので${fs}に自動で縮小）`:'')}
-  $('#styles').innerHTML=STYLES.map(s=>`<button aria-pressed="${t.style===s.id}" data-st="${s.id}" style="color:${s.c};text-shadow:${shadow(s.o)}">${s.name}</button>`).join('');
+  $('#styles').innerHTML='<span class="grp">ともつく</span>'+STYLES.map((s,k)=>(s.set&&!(STYLES[k-1]||{}).set?'<span class="grp">KAZARU（素材フォルダの9種類・各1つ）</span>':'')+`<button aria-pressed="${t.style===s.id}" data-st="${s.id}" style="color:${s.c};text-shadow:${shadow(s.o)}">${s.name}</button>`).join('');
   $$('[data-st]').forEach(b=>b.onclick=()=>{snap();t.style=b.dataset.st;all()});
   const f=$('#fix');if(t.manual){f.hidden=false;$('#fixMsg').textContent=`${t.manual[0]}。直し方を選んでください`;$('#fixOpts').innerHTML=t.manual[1].map((o,k)=>`<button data-k="${k}">${esc(o)}</button>`).join('');
    $$('#fixOpts button').forEach(b=>b.onclick=()=>{snap();if(+b.dataset.k===1)t.text='はじめまして同士でも\n気づけば笑ってる';else{const c=E.cuts[t.ca];if(c)c.src='demo:IMG_0412'}delete t.manual;all();toast('直しました。添削し直して合格')})}else f.hidden=true}}
@@ -871,8 +851,9 @@ function render(){const f=Math.min(curF(),totalF()-1),tot=totalF();
  else if(w.kind==='sec'&&E.secs[w.i].k==='shout'){const s=E.secs[w.i];txt=w.off<s.shS+(s.shE-s.shS)/2?'＼繋がりのきっかけ／':curEv+'！';st={c:'#1E50E6',o:'#fff'};y=w.off<s.shS+(s.shE-s.shS)/2?300:470;size=w.off<s.shS+(s.shE-s.shS)/2?104:150}
  const el=$('#pTel'),H=$('#phone').clientHeight||480,sc=H/1920;
  el.style.top=(y*sc)+'px';el.style.transform='translateY(-50%)';el.style.fontSize=(fitSize(txt,size)*sc*0.9)+'px';
- if(st){el.style.color=st.c;el.style.textShadow=shadow(st.o)}
- if(emp&&txt.replace(/\n/g,'').includes(emp)){const i=txt.indexOf(emp);el.innerHTML=i>=0?esc(txt.slice(0,i))+`<span style="color:#FFE600;text-shadow:${shadow('#E6007E')}">${esc(emp)}</span>`+esc(txt.slice(i+emp.length)):esc(txt)}else el.textContent=txt;
+ if(st&&st.L){el.style.color='';el.style.textShadow='none';el.innerHTML=txt?layeredTel(txt,emp,st,sc):''}
+ else{if(st){el.style.color=st.c;el.style.textShadow=shadow(st.o)}
+ if(emp&&txt.replace(/\n/g,'').includes(emp)){const i=txt.indexOf(emp);el.innerHTML=i>=0?esc(txt.slice(0,i))+`<span style="color:#FFE600;text-shadow:${shadow('#E6007E')}">${esc(emp)}</span>`+esc(txt.slice(i+emp.length)):esc(txt)}else el.textContent=txt}
  $('#safe').hidden=!$('#showSafe').checked;try{syncBgm()}catch(e){}}
 function tick(ts){if(!playing)return;if(!hasVid){fNow+=(ts-last)/1000*FPS;last=ts;if(fNow>=totalF()-1){fNow=totalF()-1;pause()}}if(playUntil!==null&&curF()>=playUntil){pause();playUntil=null}render();raf=requestAnimationFrame(tick)}
 function play(){if(playing)return;if(!hasVid&&fNow>=totalF()-1)fNow=0;playing=true;last=performance.now();syncBgm();if(hasVid)vid.play();setIcons();raf=requestAnimationFrame(tick)}
@@ -929,7 +910,42 @@ $('#banAdd').onclick=()=>{const v=$('#banIn').value.trim();if(!v)return;if(!bans
 const hist=[['11/16','倉敷ともつく 第115回','ダイジェスト','名指し','A','2か所','合格'],['11/10','岡山大烏龍会','予告','問いかけ','―','0か所','合格'],['11/03','せかつく','ダイジェスト','不安の言い当て','D','4か所','合格']];
 $('#histBody').innerHTML=hist.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
 
+/* ===== 編集データの保存・読み込み（Premiereのプロジェクトファイルと同じ考え方。素材そのものは入れない） ===== */
+const PROJ_VER=1;let ready=false,saveT=null,pendingMats=[];
+function matKey(m){return m.name+'|'+(m.size||0)}
+function projData(){const cutSrc=c=>{if(c.src.startsWith('m')){const m=mats.find(x=>'m'+x.id===c.src);return m?'file:'+m.name+'|'+(m.size||0):c.src}return c.src};
+ const e=JSON.parse(JSON.stringify(E));e.cuts.forEach((c,i)=>c.src=cutSrc(E.cuts[i]));
+ return {app:'tomotsuku-tool',ver:PROJ_VER,savedAt:new Date().toISOString(),ev:curEv,date:curDate,type:vType,nx:$('#nx').value,noNext:$('#noNext').checked,scriptLoaded,
+  mats:mats.map(m=>({name:m.name,size:m.size||0,kind:m.kind,use:m.use,rin:m.rin,rout:m.rout,dur:m.dur})),
+  matsPending:pendingMats,E:e}}
+function projName(){const s=sched.find(x=>x.d===curDate&&x.ev===curEv);return `${curDate}_${(s&&s.no?'第'+s.no+'回_':'')}${curEv}_${vType==='y'?'予告':'ダイジェスト'}_編集データ`.replace(/[\\/:*?"<>|☆\s]+/g,'_')}
+function autoSave(){if(!ready)return;clearTimeout(saveT);saveT=setTimeout(()=>{store.set('autosave',projData())},600)}
+/* 素材を名前（と大きさ）でつなぎ直す */
+function relinkMats(){let n=0;const find=key=>{const [name,size]=key.split('|');return mats.find(m=>m.name===name&&(!+size||!m.size||m.size===+size))||mats.find(m=>m.name===name)};
+ E.cuts.forEach(c=>{const key=c.src.startsWith('file:')?c.src.slice(5):c.src.startsWith('missing:')?c.src.slice(8):null;if(!key)return;const m=find(key);if(m){c.src='m'+m.id;n++}else c.src='missing:'+key.split('|')[0]+'|'+(key.split('|')[1]||0)});
+ pendingMats=pendingMats.filter(pm=>{const m=find(pm.name+'|'+pm.size);if(m){n++;m.use=pm.use;if(pm.rin!=null){m.rin=pm.rin;m.rout=pm.rout}if(pm.dur&&!m.dur)m.dur=pm.dur;return false}return true});
+ if(n)drawMats();return n}
+function missingList(){return [...new Set(E.cuts.filter(c=>c.src.startsWith('missing:')||c.src.startsWith('file:')).map(c=>c.src.replace(/^(missing|file):/,'').split('|')[0]))]}
+function drawMissing(){const l=missingList();$('#missing').hidden=!l.length;if(l.length)$('#missingTxt').textContent=`${l.length}個の素材が見つかりません（${l.slice(0,4).join('、')}${l.length>4?' ほか':''}）。保存した時と同じ素材が入ったフォルダを選ぶと、ファイル名で自動でつながります`}
+$('#relink').onclick=()=>$('#inFolder').click();
+function loadProj(d,how){if(!d||d.app!=='tomotsuku-tool'||!d.E){toast('このツールの編集データではありません');return}
+ snap();curEv=d.ev||curEv;curDate=d.date||curDate;vType=d.type||'d';
+ $$('.seg button[data-type]').forEach(b=>{if(b.dataset.type===vType)b.click()});
+ fillMake();if(d.nx!=null)$('#nx').value=d.nx;$('#noNext').checked=!!d.noNext;scriptLoaded=!!d.scriptLoaded;
+ E=d.E;E.cuts.forEach(c=>{if(/^m\d+$/.test(c.src))c.src='missing:?|0'});
+ pendingMats=[...(d.mats||[]),...(d.matsPending||[])];relinkMats();drawSteps();
+ all();go('edit');selectItem('cut',0,true);
+ const miss=missingList().length;toast(`${how}を開きました`+(miss?`。素材${miss}個をつなぐため、素材フォルダを選んでください`:''))}
+$('#saveProj').onclick=()=>{const blob=new Blob([JSON.stringify(projData(),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=projName()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+ toast('編集データを保存しました（ダウンロード）。素材と同じ案件フォルダに入れておくと、誰でも続きから直せます')};
+$$('[data-openproj]').forEach(b=>b.onclick=()=>$('#projFile').click());
+$('#projFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{loadProj(JSON.parse(await f.text()),f.name)}catch(err){toast('読み込めませんでした：'+err.message)}};
+/* 前回の自動保存 */
+(()=>{const a=store.get('autosave',null);if(!a||!a.E)return;const t=new Date(a.savedAt);
+ $('#resumeTxt').textContent=`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} に自動保存した「${a.ev} ${a.type==='y'?'予告':'ダイジェスト'}」があります。このブラウザの中だけに残っているので、別の人に渡す時は「保存（編集データ）」を使ってください`;
+ $('#resume').hidden=false;$('#resumeOk').onclick=()=>{$('#resume').hidden=true;loadProj(a,'前回の作業')};$('#resumeNo').onclick=()=>{$('#resume').hidden=true;try{localStorage.removeItem('tmk_autosave')}catch(e){}toast('新しく始めます')}})();
 drawSched();fillMake();drawMats();drawSteps();drawBan();all();drawQA();selectItem('cut',0,false);
+ready=true;
 </script>
 </body>
 </html>
